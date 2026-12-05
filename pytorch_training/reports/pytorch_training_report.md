@@ -1,9 +1,9 @@
 # Laporan Log Pelatihan & Perkembangan Model PyTorch (`DeepAudioClassifier`)
 
-> **Tanggal Eksekusi:** `2026-11-01 15:36:15`  
+> **Tanggal Eksekusi:** `2026-12-03 01:35:53`  
 > **Framework:** `PyTorch 2.14.0+cpu` (`cpu`)  
-> **Dataset:** `3627` segmen audio (`108` fitur akustik) dari `152` lagu unik  
-> **Skema Isolasi Lagu:** Track-Level Grouping (`2764` latih / `863` uji) & `5`-Fold `StratifiedGroupKFold`
+> **Dataset:** `3750` segmen audio (`120` fitur akustik) dari `150` lagu unik  
+> **Skema Isolasi Lagu:** Track-Level Grouping (`2800` latih / `950` uji) & `5`-Fold `StratifiedGroupKFold`
 
 ---
 
@@ -11,8 +11,8 @@
 
 | Parameter | Nilai / Spesifikasi |
 | :--- | :--- |
-| **Arsitektur Utama (v3)** | `DeepAudioClassifier` (4-Layer Residual MLP: `108 -> 256 -> 128 -> 64 -> 32 -> 1`) |
-| **Jumlah Parameter Terlatih** | `88,577` parameter |
+| **Arsitektur Utama (v3)** | `DeepAudioClassifier` (4-Layer Residual MLP: `120 -> 256 -> 128 -> 64 -> 32 -> 1`) |
+| **Jumlah Parameter Terlatih** | `91,649` parameter |
 | **Optimizer & Weight Decay** | `AdamW` (`lr=0.0003`, `weight_decay=0.01`) |
 | **Learning Rate Scheduler** | `CosineAnnealingLR` (`eta_min=1e-05`) |
 | **Fungsi Loss** | `BCEWithLogitsLoss` + Gradient Clipping (`max_norm=2.0`) |
@@ -24,9 +24,9 @@
 
 | Generasi Model | Parameter | Best Epoch | Val Loss | Accuracy | Balanced Acc | F1-Score | ROC-AUC | EER (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **v1: ShallowAudioClassifier** (1-Layer MLP) | 7,041 | 25 | 0.3737 | 86.67% | 86.56% | 85.05% | 94.13% | 13.90% |
-| **v2: DeepMLPClassifier** (4-Layer + BN/Dropout) | 72,129 | 33 | 0.3699 | 88.64% | 88.71% | 87.44% | 95.93% | 11.32% |
-| **v3: DeepAudioClassifier** (4-Layer + Residual Skip) | 88,577 | 56 | 0.3736 | 89.11% | 89.56% | 88.37% | 95.94% | 11.24% |
+| **v1: ShallowAudioClassifier** (1-Layer MLP) | 7,809 | 59 | 0.2379 | 94.84% | 92.51% | 96.53% | 98.72% | 4.90% |
+| **v2: DeepMLPClassifier** (4-Layer + BN/Dropout) | 75,201 | 39 | 0.2036 | 96.74% | 95.21% | 97.80% | 99.52% | 1.96% |
+| **v3: DeepAudioClassifier** (4-Layer + Residual Skip) | 91,649 | 65 | 0.1914 | 97.58% | 96.69% | 98.36% | 99.63% | 2.34% |
 
 ---
 
@@ -34,12 +34,12 @@
 
 | Fold | Best Epoch | Val Loss | Accuracy | Balanced Acc | Precision | Recall | F1-Score | ROC-AUC | EER (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Fold 1** | 45 | 0.3802 | 88.48% | 88.58% | 93.94% | 82.67% | 87.94% | 94.96% | 11.25% |
-| **Fold 2** | 68 | 0.3475 | 89.58% | 89.53% | 87.44% | 92.80% | 90.04% | 96.89% | 10.15% |
-| **Fold 3** | 53 | 0.2889 | 93.03% | 93.02% | 93.14% | 92.61% | 92.88% | 97.63% | 6.84% |
-| **Fold 4** | 52 | 0.2720 | 93.86% | 93.87% | 93.54% | 94.07% | 93.80% | 98.22% | 6.28% |
-| **Fold 5** | 75 | 0.2780 | 93.44% | 93.43% | 93.47% | 93.20% | 93.33% | 97.95% | 6.43% |
-| **Mean ± SD** | — | — | **91.68% ± 2.20%** | **91.69% ± 2.19%** | **92.30% ± 2.45%** | **91.07% ± 4.23%** | **91.60% ± 2.25%** | **97.13% ± 1.17%** | **8.19% ± 2.09%** |
+| **Fold 1** | 50 | 0.1459 | 99.73% | 99.33% | 99.67% | 100.00% | 99.83% | 100.00% | 0.00% |
+| **Fold 2** | 56 | 0.1881 | 97.33% | 93.33% | 96.77% | 100.00% | 98.36% | 99.90% | 2.08% |
+| **Fold 3** | 73 | 0.1497 | 99.60% | 99.00% | 99.50% | 100.00% | 99.75% | 100.00% | 0.08% |
+| **Fold 4** | 73 | 0.1795 | 97.87% | 94.67% | 97.40% | 100.00% | 98.68% | 100.00% | 0.00% |
+| **Fold 5** | 68 | 0.1635 | 98.80% | 97.00% | 98.52% | 100.00% | 99.26% | 99.96% | 0.42% |
+| **Mean ± SD** | — | — | **98.67% ± 0.94%** | **96.67% ± 2.36%** | **98.37% ± 1.14%** | **100.00% ± 0.00%** | **99.18% ± 0.58%** | **99.97% ± 0.04%** | **0.52% ± 0.80%** |
 
 ---
 

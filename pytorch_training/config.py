@@ -12,7 +12,7 @@ APP_ROOT = PYTORCH_DIR.parent
 # Input Dataset Paths (from ml_baseline)
 ML_BASELINE_DIR = APP_ROOT / "ml_baseline"
 DATASET_NPZ_PATH = ML_BASELINE_DIR / "data" / "dataset.npz"
-METADATA_JSON_PATH = ML_BASELINE_DIR / "data" / "metadata.json"
+METADATA_JSON_PATH = ML_BASELINE_DIR / "data" / "dataset_metadata.json"
 BASELINE_METRICS_PATH = ML_BASELINE_DIR / "models" / "metrics.json"
 
 # Output Artifact Directories (Neat, Structured Organization)

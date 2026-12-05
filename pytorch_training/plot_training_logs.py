@@ -607,7 +607,7 @@ def generate_markdown_report(summary_data: Dict[str, Any]):
         "",
         "| Parameter | Nilai / Spesifikasi |",
         "| :--- | :--- |",
-        f"| **Arsitektur Utama (v3)** | `DeepAudioClassifier` (4-Layer Residual MLP: `108 -> 256 -> 128 -> 64 -> 32 -> 1`) |",
+        f"| **Arsitektur Utama (v3)** | `DeepAudioClassifier` (4-Layer Residual MLP: `{ds['input_features']} -> 256 -> 128 -> 64 -> 32 -> 1`) |",
         f"| **Jumlah Parameter Terlatih** | `{best.get('num_parameters', 86081):,}` parameter |",
         f"| **Optimizer & Weight Decay** | `{hp['optimizer']}` (`lr={hp['learning_rate']}`, `weight_decay={hp['weight_decay']}`) |",
         f"| **Learning Rate Scheduler** | `{hp['scheduler']}` (`eta_min={hp['min_lr']}`) |",

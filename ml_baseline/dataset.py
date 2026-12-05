@@ -12,6 +12,7 @@ import csv
 import json
 import time
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional, Any
@@ -93,6 +94,50 @@ def discover_audio_files(
 
     return spoof_by_tool, bonafide_files
 
+def _process_single_track(args: Tuple) -> Tuple[List[np.ndarray], List[Dict[str, Any]], str]:
+    """Worker function to process a single audio track in parallel."""
+    (
+        track_path,
+        track_id,
+        tool_name,
+        label,
+        label_name,
+        max_slices_per_track,
+        normalize_loudness,
+        target_lufs
+    ) = args
+
+    extractor = AudioFeatureExtractor()
+    feats = []
+    records = []
+
+    try:
+        y, sr = extractor.load_audio_file(track_path)
+        if normalize_loudness:
+            y, _, _ = normalize_audio_loudness(y, sr=sr, target_lufs=target_lufs)
+        slices = list(extractor.slice_waveform(y, duration=SLICE_DURATION, hop=SLICE_HOP))
+        if max_slices_per_track and len(slices) > max_slices_per_track:
+            indices = np.linspace(0, len(slices) - 1, max_slices_per_track, dtype=int)
+            slices = [slices[i] for i in indices]
+
+        for slice_idx, start_sec, chunk in slices:
+            feat = extractor.extract_from_waveform(chunk, sr=sr)
+            feats.append(feat)
+            records.append({
+                "track_id": track_id,
+                "track_name": track_path.stem.replace(".stem", ""),
+                "slice_idx": slice_idx,
+                "start_sec": round(start_sec, 2),
+                "label": label,
+                "label_name": label_name,
+                "generator_tool": tool_name
+            })
+        msg = f"    - [{tool_name.upper():<10}] {track_path.stem[:30]:<30} -> {len(feats)} slices"
+    except Exception as e:
+        msg = f"    [!] Error reading {track_path.name}: {e}"
+
+    return feats, records, msg
+
 def build_dataset(
     max_bonafide_tracks: int = 30,
     max_spoof_per_tool: int = 30,
@@ -100,11 +145,12 @@ def build_dataset(
     force_rebuild: bool = False,
     normalize_loudness: bool = True,
     target_lufs: float = -14.0,
-    output_name: str = "dataset"
+    output_name: str = "dataset",
+    num_workers: int = 6
 ) -> Dict[str, Any]:
     """
     Extracts features across spoof (4 open-source generators) and bona-fide tracks.
-    Optionally standardizes loudness to target_lufs (EBU R128 / ITU-R BS.1770).
+    Uses concurrent ThreadPoolExecutor for high-speed multi-core feature extraction.
     """
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / f"{output_name}.csv"
@@ -128,84 +174,65 @@ def build_dataset(
         print(f"      * {t_name}: {len(files)} tracks")
     print(f"    - Selected {len(bonafide_tracks)} Bona-fide reference tracks")
 
+    # Build task list
+    tasks = []
+    track_id_counter = 0
+
+    # 1. Spoof tasks
+    for tool_name, track_list in spoof_by_tool.items():
+        for track_path in track_list:
+            track_id_counter += 1
+            curr_track_id = f"spoof_{tool_name}_{track_id_counter}"
+            tasks.append((
+                track_path,
+                curr_track_id,
+                tool_name,
+                LABEL_SPOOF,
+                "Spoof (AI)",
+                max_slices_per_track,
+                normalize_loudness,
+                target_lufs
+            ))
+
+    # 2. Bona-fide tasks
+    for track_path in bonafide_tracks:
+        track_id_counter += 1
+        curr_track_id = f"bonafide_{track_id_counter}"
+        tasks.append((
+            track_path,
+            curr_track_id,
+            "bonafide",
+            LABEL_BONAFIDE,
+            "Bona-fide (Human)",
+            max_slices_per_track,
+            normalize_loudness,
+            target_lufs
+        ))
+
+    print(f"\n[*] Starting parallel feature extraction for {len(tasks)} tracks using {num_workers} threads...")
+    total_start = time.time()
+
+    all_features = []
+    all_records = []
+    completed_count = 0
+
+    with ThreadPoolExecutor(max_workers=num_workers) as executor:
+        futures = {executor.submit(_process_single_track, task): task for task in tasks}
+        for future in as_completed(futures):
+            track_feats, track_records, msg = future.result()
+            all_features.extend(track_feats)
+            all_records.extend(track_records)
+            completed_count += 1
+            if completed_count % 15 == 0 or completed_count == len(tasks):
+                print(f"    [{completed_count:3d}/{len(tasks)}] tracks extracted ({time.time()-total_start:.1f}s) | Slices so far: {len(all_features)}")
+
     extractor = AudioFeatureExtractor()
     feature_names = extractor.get_feature_names()
 
-    records = []
-    features_list = []
-    track_id_counter = 0
-
-    total_start = time.time()
-
-    # Process Spoof Tracks across each open-source tool
-    for tool_name, track_list in spoof_by_tool.items():
-        print(f"\n[*] Processing Spoof Tracks for [{tool_name.upper()}] ({len(track_list)} tracks)...")
-        for track_idx, track_path in enumerate(track_list, 1):
-            t0 = time.time()
-            track_id_counter += 1
-            curr_track_id = f"spoof_{tool_name}_{track_id_counter}"
-
-            try:
-                y, sr = extractor.load_audio_file(track_path)
-                if normalize_loudness:
-                    y, _, _ = normalize_audio_loudness(y, sr=sr, target_lufs=target_lufs)
-                slices = list(extractor.slice_waveform(y, duration=SLICE_DURATION, hop=SLICE_HOP))
-                if max_slices_per_track and len(slices) > max_slices_per_track:
-                    indices = np.linspace(0, len(slices) - 1, max_slices_per_track, dtype=int)
-                    slices = [slices[i] for i in indices]
-
-                for slice_idx, start_sec, chunk in slices:
-                    feat = extractor.extract_from_waveform(chunk, sr=sr)
-                    features_list.append(feat)
-                    records.append({
-                        "track_id": curr_track_id,
-                        "track_name": track_path.stem,
-                        "slice_idx": slice_idx,
-                        "start_sec": round(start_sec, 2),
-                        "label": LABEL_SPOOF,
-                        "label_name": "Spoof (AI)",
-                        "generator_tool": tool_name
-                    })
-                print(f"    [{track_idx}/{len(track_list)}] {track_path.stem[:35]:<35} -> {len(slices)} slices ({time.time()-t0:.2f}s)")
-            except Exception as e:
-                print(f"    [!] Error reading {track_path.name}: {e}")
-
-    # Process Bona-fide Tracks
-    print(f"\n[*] Processing Bona-fide Tracks ({len(bonafide_tracks)} tracks)...")
-    for track_idx, track_path in enumerate(bonafide_tracks, 1):
-        t0 = time.time()
-        track_id_counter += 1
-        curr_track_id = f"bonafide_{track_id_counter}"
-
-        try:
-            y, sr = extractor.load_audio_file(track_path)
-            if normalize_loudness:
-                y, _, _ = normalize_audio_loudness(y, sr=sr, target_lufs=target_lufs)
-            slices = list(extractor.slice_waveform(y, duration=SLICE_DURATION, hop=SLICE_HOP))
-            if max_slices_per_track and len(slices) > max_slices_per_track:
-                indices = np.linspace(0, len(slices) - 1, max_slices_per_track, dtype=int)
-                slices = [slices[i] for i in indices]
-
-            for slice_idx, start_sec, chunk in slices:
-                feat = extractor.extract_from_waveform(chunk, sr=sr)
-                features_list.append(feat)
-                records.append({
-                    "track_id": curr_track_id,
-                    "track_name": track_path.stem.replace(".stem", ""),
-                    "slice_idx": slice_idx,
-                    "start_sec": round(start_sec, 2),
-                    "label": LABEL_BONAFIDE,
-                    "label_name": "Bona-fide (Human)",
-                    "generator_tool": "bonafide"
-                })
-            print(f"    [{track_idx}/{len(bonafide_tracks)}] {track_path.stem[:35]:<35} -> {len(slices)} slices ({time.time()-t0:.2f}s)")
-        except Exception as e:
-            print(f"    [!] Error reading {track_path.name}: {e}")
-
-    X = np.array(features_list, dtype=np.float32)
-    y = np.array([r["label"] for r in records], dtype=int)
-    groups = np.array([r["track_id"] for r in records])
-    generator_tools = np.array([r["generator_tool"] for r in records])
+    X = np.array(all_features, dtype=np.float32)
+    y = np.array([r["label"] for r in all_records], dtype=int)
+    groups = np.array([r["track_id"] for r in all_records])
+    generator_tools = np.array([r["generator_tool"] for r in all_records])
 
     print(f"\n[*] Feature extraction complete in {time.time()-total_start:.1f}s!")
     print(f"    Total samples: {len(X)} | Feature dimension: {X.shape[1]}")
@@ -217,7 +244,7 @@ def build_dataset(
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(full_headers)
-        for r, feat_row in zip(records, X):
+        for r, feat_row in zip(all_records, X):
             row = [r[k] for k in meta_headers] + [float(val) for val in feat_row]
             writer.writerow(row)
     print(f"[*] Saved dataset CSV: {csv_path}")
@@ -295,6 +322,7 @@ if __name__ == "__main__":
     parser.add_argument("--rebuild", action="store_true", help="Force rebuild dataset")
     parser.add_argument("--no-norm", action="store_true", help="Disable loudness normalization (extract raw)")
     parser.add_argument("--output-name", type=str, default="dataset", help="Dataset name prefix")
+    parser.add_argument("--workers", type=int, default=6, help="Parallel worker threads")
     args = parser.parse_args()
 
     build_dataset(
@@ -303,5 +331,6 @@ if __name__ == "__main__":
         max_slices_per_track=args.max_slices,
         force_rebuild=args.rebuild,
         normalize_loudness=not args.no_norm,
-        output_name=args.output_name
+        output_name=args.output_name,
+        num_workers=args.workers
     )

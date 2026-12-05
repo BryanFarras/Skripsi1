@@ -15,85 +15,153 @@ logger = logging.getLogger("audio_xai")
 # Map feature names to objective physical signal descriptions and empirical ranks
 FEATURE_FORENSIC_MAP = {
     # --------------------------------------------------------------------------
-    # TOP EMPIRICAL ACOUSTIC FEATURES (110-Dimensional DSP Representation)
+    # TOP EMPIRICAL ACOUSTIC FEATURES (120-Dimensional DSP & Forensic Representation)
     # --------------------------------------------------------------------------
-    "spec_contrast_b6_mean": {
-        "title": "Air-Band Spectral Contrast (Band 6: >7.7kHz Mean)",
-        "unit": "dB",
+    "rms_std": {
+        "title": "RMS Energy Variance (Micro-Dynamic Fluctuation)",
+        "unit": "amp",
         "empirical_rank": 1,
-        "empirical_importance": 39.11,
-        "human_meaning": "Rasio kontras energi antara puncak harmonik dan lembah spektral pada oktaf tertinggi (>7,7 kHz).",
-        "ai_cue": "Nilai kontras spektral pita atas (>7,7 kHz) terukur lebih rendah secara signifikan dibanding rata-rata rekaman acuan."
+        "empirical_importance": 6.84,
+        "human_meaning": "Simpangan baku variasi energi amplitudo efektif (RMS) antar-bingkai waktu setelah normalisasi EBU R128 (-14 LUFS).",
+        "ai_cue": "Rentang fluktuasi mikro-dinamika energi terukur berbeda secara konsisten dari profil transien rekaman instrumen akustik."
     },
-    "spec_contrast_b6_std": {
-        "title": "Air-Band Contrast Dynamics (Band 6 Std)",
-        "unit": "dB",
+    "mfcc_13_mean": {
+        "title": "MFCC 13 (Fine Spectral Envelope Contour)",
+        "unit": "coeff",
         "empirical_rank": 2,
-        "empirical_importance": 15.02,
-        "human_meaning": "Stabilitas temporal dan simpangan baku dinamika kontras frekuensi tinggi di sepanjang durasi audio.",
-        "ai_cue": "Fluktuasi kontras frekuensi tinggi di sepanjang waktu terukur lebih sempit dan seragam dibanding variasi dinamis rekaman instrumen akustik."
+        "empirical_importance": 4.76,
+        "human_meaning": "Koefisien cepstral orde ke-13 yang menangkap kontur halus amplop spektral dan tekstur mikro-resonansi.",
+        "ai_cue": "Rata-rata koefisien cepstral orde menengah-tinggi menunjukkan deviasi bentuk amplop spektral halus terhadap profil rekaman acuan."
+    },
+    "mod_energy_std": {
+        "title": "Sub-Audio Envelope Modulation Variance",
+        "unit": "amp",
+        "empirical_rank": 3,
+        "empirical_importance": 4.34,
+        "human_meaning": "Simpangan baku energi selubung modulasi amplitudo sub-audio (transformasi Hilbert pada laju 200 Hz).",
+        "ai_cue": "Variabilitas selubung modulasi temporal menunjukkan pola keteraturan amplitudo yang menyimpang dari dinamika organik instrumen."
+    },
+    "rms_mean": {
+        "title": "RMS Effective Energy Density",
+        "unit": "amp",
+        "empirical_rank": 4,
+        "empirical_importance": 3.83,
+        "human_meaning": "Rata-rata kepadatan energi efektif (RMS) per bingkai pada taraf kenyaringan terintegrasi seragam (-14 LUFS).",
+        "ai_cue": "Kepadatan rata-rata energi sinyal mencerminkan rasio kompresi dinamika (crest factor) yang lebih padat dibanding rekaman referensi."
+    },
+    "delta_mfcc_12_std": {
+        "title": "Delta-MFCC 12 Variance (Micro-Transient Velocity)",
+        "unit": "coeff/frame",
+        "empirical_rank": 5,
+        "empirical_importance": 3.36,
+        "human_meaning": "Simpangan baku laju perubahan temporal (turunan pertama) koefisien cepstral ke-12 antar-bingkai.",
+        "ai_cue": "Dinamika perubahan transien mikro cepstral antar-bingkai terukur berbeda dari artikulasi instrumen fisik."
+    },
+    "spec_contrast_b5_std": {
+        "title": "High-Band Spectral Contrast Dynamics (Band 5 Std: 3.2 - 6.4kHz)",
+        "unit": "dB",
+        "empirical_rank": 6,
+        "empirical_importance": 2.51,
+        "human_meaning": "Simpangan baku kontras puncak-ke-lembah spektral pada pita frekuensi tinggi (3,2 kHz hingga 6,4 kHz).",
+        "ai_cue": "Fluktuasi kontras harmonik frekuensi tinggi terukur lebih homogen di sepanjang durasi segmen cuplikan."
+    },
+    "mfcc_1_mean": {
+        "title": "MFCC 1 (Broadband Spectral Energy Distribution)",
+        "unit": "coeff",
+        "empirical_rank": 7,
+        "empirical_importance": 2.25,
+        "human_meaning": "Koefisien cepstral orde pertama yang mengukur keseimbangan distribusi energi spektral pita lebar.",
+        "ai_cue": "Kemiringan distribusi daya spektral keseluruhan menunjukkan pergeseran rata-rata energi spektrum."
+    },
+    "spec_rolloff95_mean": {
+        "title": "95% Energy Spectral Rolloff (Ceiling)",
+        "unit": "Hz",
+        "empirical_rank": 8,
+        "empirical_importance": 2.11,
+        "human_meaning": "Batas frekuensi atas yang melingkupi 95% dari total energi spektrum audio kumulatif.",
+        "ai_cue": "Batas frekuensi 95% menunjukkan konsentrasi atau kemiringan energi spektrum pita atas yang berbeda dari rekaman acuan."
     },
     "spec_contrast_b3_std": {
-        "title": "Vocal/Mid-Range Contrast Variance (Band 3 Std: ~800Hz - 1.7kHz)",
+        "title": "Mid-Range Contrast Variance (Band 3 Std: ~800Hz - 1.6kHz)",
         "unit": "dB",
-        "empirical_rank": 3,
-        "empirical_importance": 2.62,
-        "human_meaning": "Variasi temporal kontras energi pada pita frekuensi menengah (800 Hz hingga 1,7 kHz).",
+        "empirical_rank": 9,
+        "empirical_importance": 1.80,
+        "human_meaning": "Variasi temporal kontras energi antara puncak harmonik dan lembah pada pita frekuensi menengah (800 Hz - 1,6 kHz).",
         "ai_cue": "Variabilitas kontras frekuensi menengah terukur lebih statis di sepanjang segmen cuplikan audio."
     },
-    "spec_contrast_b3_mean": {
-        "title": "Vocal/Mid-Range Spectral Contrast (Band 3 Mean: ~800Hz - 1.7kHz)",
+    "spec_contrast_b4_std": {
+        "title": "Upper-Mid Contrast Variance (Band 4 Std: ~1.6kHz - 3.2kHz)",
         "unit": "dB",
-        "empirical_rank": 4,
-        "empirical_importance": 2.32,
+        "empirical_rank": 10,
+        "empirical_importance": 1.77,
+        "human_meaning": "Simpangan baku kontras harmonik pada pita kepekaan pendengaran manusia (1,6 kHz - 3,2 kHz).",
+        "ai_cue": "Dinamika pemisahan puncak-lembah pita menengah-atas terpantau lebih seragam antar-bingkai waktu."
+    },
+    "mod_spectral_flatness": {
+        "title": "Sub-Audio Modulation Spectral Flatness",
+        "unit": "ratio",
+        "empirical_rank": 12,
+        "empirical_importance": 1.63,
+        "human_meaning": "Rasio kepipihan spektrum modulasi amplop sub-audio (0 = denyut periodik tajam, 1 = variasi aperiodik merata).",
+        "ai_cue": "Konsentrasi energi pada frekuensi modulasi tertentu menurunkan kepipihan spektrum modulasi dibanding ritme alami."
+    },
+    "mfcc_7_mean": {
+        "title": "MFCC 7 (Mid-Order Timbral Resonance)",
+        "unit": "coeff",
+        "empirical_rank": 13,
+        "empirical_importance": 1.55,
+        "human_meaning": "Koefisien cepstral orde ke-7 yang mencirikan struktur warna suara (timbre) menengah.",
+        "ai_cue": "Distribusi koefisien cepstral ke-7 menunjukkan pergeseran karakteristik warna suara terhadap rekaman referensi."
+    },
+    "mfcc_12_mean": {
+        "title": "MFCC 12 (Upper Timbral Micro-Texture)",
+        "unit": "coeff",
+        "empirical_rank": 14,
+        "empirical_importance": 1.53,
+        "human_meaning": "Koefisien cepstral orde ke-12 yang menangkap tekstur harmonik rapat pada pita frekuensi menengah-atas.",
+        "ai_cue": "Nilai rata-rata MFCC 12 menyimpang dari sebaran tekstur harmonik rekaman studio manusia."
+    },
+    "mfcc_15_mean": {
+        "title": "MFCC 15 (High-Order Harmonic Detail)",
+        "unit": "coeff",
+        "empirical_rank": 15,
+        "empirical_importance": 1.47,
+        "human_meaning": "Koefisien cepstral orde ke-15 yang merepresentasikan detail halus amplop frekuensi tinggi.",
+        "ai_cue": "Kontur cepstral orde tinggi memperlihatkan penghalusan spektral dibanding rekaman instrumen fisik."
+    },
+    "spec_contrast_b3_mean": {
+        "title": "Vocal/Mid-Range Spectral Contrast (Band 3 Mean: ~800Hz - 1.6kHz)",
+        "unit": "dB",
         "human_meaning": "Rasio pemisahan antara puncak parsial harmonik dan lembah spektrum pada wilayah frekuensi menengah.",
         "ai_cue": "Pemisahan antara puncak nada harmonik dan lembah spektral pada pita menengah terpantau lebih rendah."
     },
     "spec_contrast_b0_mean": {
-        "title": "Sub-Bass Spectral Contrast (Band 0 Mean: 0 - 200Hz)",
+        "title": "Sub-Bass Spectral Contrast (Band 0 Mean: 100 - 200Hz)",
         "unit": "dB",
-        "empirical_rank": 5,
-        "empirical_importance": 1.98,
-        "human_meaning": "Pemisahan kontras energi pada komponen frekuensi dasar rendah dan sub-bass (<200 Hz).",
+        "human_meaning": "Pemisahan kontras energi pada komponen frekuensi dasar rendah (<200 Hz).",
         "ai_cue": "Distribusi kontras spektral frekuensi rendah menunjukkan deviasi rasio energi dibanding profil bass rekaman akustik."
-    },
-    "mfcc_1_mean": {
-        "title": "MFCC 1 (Total Spectral Energy Distribution)",
-        "unit": "coeff",
-        "empirical_rank": 6,
-        "empirical_importance": 1.71,
-        "human_meaning": "Koefisien cepstral orde pertama yang mengukur distribusi energi spektral pita lebar.",
-        "ai_cue": "Kemiringan distribusi daya spektral keseluruhan menunjukkan pergeseran rata-rata energi spektrum."
     },
     "mfcc_3_mean": {
         "title": "MFCC 3 (Spectral Envelope Curvature & Tilt)",
         "unit": "coeff",
-        "empirical_rank": 7,
-        "empirical_importance": 1.61,
         "human_meaning": "Koefisien cepstral orde rendah yang merepresentasikan kelengkungan kurvatur amplop spektrum.",
         "ai_cue": "Kurvatur kelengkungan amplop spektral pada wilayah menengah-rendah terukur menyimpang dari profil acuan."
     },
     "spec_contrast_b2_std": {
         "title": "Low-Mid Contrast Dynamics (Band 2 Std: ~400Hz - 800Hz)",
         "unit": "dB",
-        "empirical_rank": 8,
-        "empirical_importance": 1.61,
         "human_meaning": "Simpangan baku kontras spektral pada instrumen rentang frekuensi rendah-menengah (400 - 800 Hz).",
         "ai_cue": "Dinamika kontras frekuensi 400 - 800 Hz menunjukkan variasi yang lebih homogen di sepanjang waktu."
     },
     "spec_contrast_b4_mean": {
-        "title": "Upper-Mid Spectral Contrast (Band 4 Mean: ~1.7kHz - 3.5kHz)",
+        "title": "Upper-Mid Spectral Contrast (Band 4 Mean: ~1.6kHz - 3.2kHz)",
         "unit": "dB",
-        "empirical_rank": 9,
-        "empirical_importance": 1.38,
-        "human_meaning": "Pemisahan kontras harmonik pada pita sensitivitas pendengaran manusia (1,7 kHz - 3,5 kHz).",
+        "human_meaning": "Pemisahan kontras harmonik pada pita sensitivitas pendengaran manusia (1,6 kHz - 3,2 kHz).",
         "ai_cue": "Rasio kontras spektral pita menengah-atas terukur lebih landai dibanding rekaman studio referensi."
     },
     "mfcc_6_mean": {
         "title": "MFCC 6 (Upper Timbral Formant Resonance)",
         "unit": "coeff",
-        "empirical_rank": 10,
-        "empirical_importance": 1.17,
         "human_meaning": "Koefisien cepstral orde ke-6 yang mencirikan pola warna suara (timbre) instrumen/vokal.",
         "ai_cue": "Pola nilai koefisien cepstral ke-6 menunjukkan perbedaan karakteristik warna suara resonansi fisik."
     },
@@ -166,6 +234,42 @@ FEATURE_FORENSIC_MAP = {
         "unit": "%",
         "human_meaning": "Fraksi proporsi daya energi sinyal yang berada di atas 7.700 Hz terhadap daya total.",
         "ai_cue": "Proporsi energi di atas 7.700 Hz terukur menurun drastis dibanding total daya spektral."
+    },
+    "mod_peak_12_5_ratio": {
+        "title": "Periodisitas Modulasi 12.5 Hz (HeartCodec Signature)",
+        "unit": "ratio",
+        "human_meaning": "Konsentrasi energi modulasi amplop sub-audio pada frekuensi 12,5 Hz (interval frame 80 ms).",
+        "ai_cue": "Lonjakan energi periodik pada 12,5 Hz mengindikasikan denyut frame neural audio codec HeartCodec."
+    },
+    "mod_peak_21_5_ratio": {
+        "title": "Periodisitas Modulasi 21.5 Hz (DiffRhythm DiT Signature)",
+        "unit": "ratio",
+        "human_meaning": "Konsentrasi energi modulasi amplop sub-audio pada frekuensi 21,5 Hz (interval frame 46,5 ms).",
+        "ai_cue": "Lonjakan energi periodik pada 21,5 Hz mencerminkan frame rate laten difusi DiffRhythm-VAE."
+    },
+    "mod_peak_25_0_ratio": {
+        "title": "Periodisitas Modulasi 25.0 Hz (Muse MuCodec Signature)",
+        "unit": "ratio",
+        "human_meaning": "Konsentrasi energi modulasi amplop sub-audio pada frekuensi 25,0 Hz (interval frame 40 ms).",
+        "ai_cue": "Lonjakan energi periodik pada 25,0 Hz mencerminkan frame rate kuantisasi MuCodec."
+    },
+    "mod_peak_50_0_ratio": {
+        "title": "Periodisitas Modulasi 50.0 Hz (ACE-Step DAC Signature)",
+        "unit": "ratio",
+        "human_meaning": "Konsentrasi energi modulasi amplop sub-audio pada frekuensi 50,0 Hz (interval frame 20 ms).",
+        "ai_cue": "Lonjakan energi periodik pada 50,0 Hz mencerminkan frame rate multi-codebook DAC pada ACE-Step."
+    },
+    "spec_rolloff99_mean": {
+        "title": "Spectral Rolloff 99% (High-Frequency Cutoff / MP3 Restoration)",
+        "unit": "Hz",
+        "human_meaning": "Frekuensi batas di mana 99% energi spektrum terkonsentrasi di bawahnya.",
+        "ai_cue": "Batas frekuensi 99% mendeteksi pemotongan buatan atau rekonstruksi spektral MP3-ke-FLAC."
+    },
+    "spec_crest_mean": {
+        "title": "Spectral Crest Factor (Peak-to-RMS Ratio)",
+        "unit": "ratio",
+        "human_meaning": "Rasio antara nilai puncak spektral terhadap nilai efektif (RMS) spektrum frekuensi.",
+        "ai_cue": "Crest factor yang lebih rendah mencerminkan efek over-smoothing dari model difusi kontinu."
     }
 }
 
