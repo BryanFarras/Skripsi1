@@ -4,11 +4,13 @@
 // ==========================================================================
 
 export class ForensicVerdictManager {
-  constructor(state, onSeekAudio) {
+  constructor(state, onSeekAudio, onModeChange = null) {
     this.state = state;
     this.onSeekAudio = onSeekAudio;
+    this.onModeChange = onModeChange;
     this.currentScope = 'track'; // 'track' or 'slice'
     this.activeSlice = null;
+    this.stemLabelOverride = null;
 
     this.dom = {
       verdictCard: document.getElementById('verdictCard'),
@@ -22,6 +24,8 @@ export class ForensicVerdictManager {
       probHumanText: document.getElementById('probHumanText'),
       meterAi: document.getElementById('meterAi'),
       meterHuman: document.getElementById('meterHuman'),
+      pytorchCrosscheckBar: document.getElementById('pytorchCrosscheckBar'),
+      pytorchCrosscheckVal: document.getElementById('pytorchCrosscheckVal'),
       statTitle1: document.getElementById('statTitle1'),
       statTitle2: document.getElementById('statTitle2'),
       statTitle3: document.getElementById('statTitle3'),
@@ -32,6 +36,10 @@ export class ForensicVerdictManager {
       statTotalFeatures: document.getElementById('statTotalFeatures'),
       verdictScopeHint: document.getElementById('verdictScopeHint'),
       synthesisText: document.getElementById('synthesisText'),
+      laymanSnippetsBox: document.getElementById('laymanSnippetsBox'),
+      laymanSnippetsList: document.getElementById('laymanSnippetsList'),
+      modeBtnExpert: document.getElementById('modeBtnExpert'),
+      modeBtnLayman: document.getElementById('modeBtnLayman'),
       langBtnId: document.getElementById('langBtnId'),
       langBtnEn: document.getElementById('langBtnEn'),
       copySynthesisBtn: document.getElementById('copySynthesisBtn'),
@@ -43,8 +51,27 @@ export class ForensicVerdictManager {
 
   init() {
     this.setupLanguageToggle();
+    this.setupModeToggle();
     this.setupCopyButton();
     this.setupScopeToggle();
+  }
+
+  setupModeToggle() {
+    this.dom.modeBtnExpert?.addEventListener('click', () => {
+      this.state.explanationMode = 'expert';
+      this.dom.modeBtnExpert.classList.add('active');
+      this.dom.modeBtnLayman?.classList.remove('active');
+      this.renderSynthesis();
+      if (this.onModeChange) this.onModeChange('expert');
+    });
+
+    this.dom.modeBtnLayman?.addEventListener('click', () => {
+      this.state.explanationMode = 'layman';
+      this.dom.modeBtnLayman.classList.add('active');
+      this.dom.modeBtnExpert?.classList.remove('active');
+      this.renderSynthesis();
+      if (this.onModeChange) this.onModeChange('layman');
+    });
   }
 
   setupScopeToggle() {
@@ -113,12 +140,12 @@ export class ForensicVerdictManager {
       const thesisReport = `### Laporan Bukti Forensik Audio & Eksplanasi TreeSHAP (Skripsi)
 - **Status Klasifikasi:** ${ml.prediction}
 - **Probabilitas Model:** AI (Spoof): ${(ml.overall_ai_probability * 100).toFixed(1)}% | Human (Bona-fide): ${(ml.overall_human_probability * 100).toFixed(1)}% (Confidence: ${ml.confidence_percent.toFixed(1)}%)
-- **Validasi Benchmark Empiris:**
+- **Validasi Benchmark Empiris (Open-Source Foundation Models):**
   - Protokol Validasi: Grouped Track-Level Split (0% song-chunk leakage)
-  - Dataset Ukuran: 8.297 slice akustik (241 track utuh)
-  - Performa Model Baseline: Akurasi 99,76% | F1-Score 99,87% | ROC-AUC 99,99% | EER 1,00%
-  - False Alarm Rate: 0,00% (245 dari 245 track manusia terdeteksi sempurna)
-- **Parameter Ekstraksi:** 110 Dimensi Akustik (librosa DSP • 22.05 kHz • Window 5.0s)
+  - Dataset Ukuran: 3.750 slice akustik (150 lagu unik: ACE-Step, HeartMuLa, DiffRhythm, Muse vs MUSDB18)
+  - Performa Champion Random Forest: Akurasi 98,21% | Balanced Acc 97,24% | F1-Score 98,79% | ROC-AUC 99,82% | EER 2,00%
+  - Performa PyTorch DeepAudioClassifier (5-Fold CV): Akurasi 98,67% ± 0,94% | EER 0,52% ± 0,80%
+- **Parameter Ekstraksi:** 120 Dimensi Akustik & Modulasi Sub-Audio (librosa + Hilbert DSP • 22.05 kHz • -14 LUFS • Window 5.0s)
 - **Basis Ekspektasi Populasi (TreeSHAP):** ψ₀ = ${xai.base_value.toFixed(4)}
 
 #### Fitur Utama Pendorong AI (Indikator Artefak Sintetis, φ > 0):
@@ -141,9 +168,10 @@ ${topNegLines || '  - Tidak ada fitur yang teridentifikasi mendorong ke arah Hum
     });
   }
 
-  renderAll(mlDetector, xaiData) {
+  renderAll(mlDetector, xaiData, stemLabelOverride = null) {
     this.state.mlDetector = mlDetector;
     this.state.xai = xaiData;
+    this.stemLabelOverride = stemLabelOverride;
     if (mlDetector?.timeline?.[0]) {
       this.activeSlice = mlDetector.timeline[0];
       if (this.dom.scopeSliceName) {
@@ -209,7 +237,7 @@ ${topNegLines || '  - Tidak ada fitur yang teridentifikasi mendorong ke arah Hum
 
       if (this.dom.statTitle4) this.dom.statTitle4.innerText = 'DSP DIMS';
       if (this.dom.statTotalFeatures) {
-        this.dom.statTotalFeatures.innerText = '110 DSP Dims';
+        this.dom.statTotalFeatures.innerText = '120 DSP & Mod Dims';
       }
 
       if (this.dom.verdictScopeHint) {
@@ -230,7 +258,9 @@ ${topNegLines || '  - Tidak ada fitur yang teridentifikasi mendorong ke arah Hum
       }
 
       if (this.dom.verdictSubLabel) {
-        this.dom.verdictSubLabel.innerText = `OVERALL TRACK FORENSIC VERDICT`;
+        this.dom.verdictSubLabel.innerText = this.stemLabelOverride
+          ? `${this.stemLabelOverride} FORENSIC VERDICT`
+          : `OVERALL TRACK FORENSIC VERDICT`;
       }
 
       if (this.dom.verdictScopeBadge) {
@@ -264,8 +294,8 @@ ${topNegLines || '  - Tidak ada fitur yang teridentifikasi mendorong ke arah Hum
 
       if (this.dom.statTitle4) this.dom.statTitle4.innerText = 'EVALUATED DIMS';
       if (this.dom.statTotalFeatures) {
-        this.dom.statTotalFeatures.innerText = `110 Dims (99.8% Acc, 1.0% EER)`;
-        this.dom.statTotalFeatures.title = `Evaluated on 8,297 track-level slices (0% chunk leakage, 0.0% False Alarm rate)`;
+        this.dom.statTotalFeatures.innerText = `120 Dims (98.2% Acc, 2.0% EER)`;
+        this.dom.statTotalFeatures.title = `Evaluated on 3,750 track-level slices across 150 open-source & studio tracks (0% chunk leakage)`;
       }
 
       if (this.dom.verdictScopeHint) {
@@ -273,17 +303,71 @@ ${topNegLines || '  - Tidak ada fitur yang teridentifikasi mendorong ke arah Hum
           ? `Overall track diagnosis across full audio: <strong>${flaggedCount} of ${totalSlices} slices (${(ml.flagged_slices_ratio * 100).toFixed(0)}%)</strong> were flagged as AI-generated. Click 'Selected Slice' or any slice tab above to view individual 5s slice diagnostics.`
           : `Overall track diagnosis across full audio: <strong>${totalSlices - flaggedCount} of ${totalSlices} slices</strong> exhibit natural human musical acoustics. Click 'Selected Slice' or any slice tab above to view individual 5s slice diagnostics.`;
       }
+
+      // Render PyTorch DeepAudioClassifier Cross-Check & Multi-Class Attribution
+      if (this.dom.pytorchCrosscheckBar && this.dom.pytorchCrosscheckVal) {
+        const pt = ml.pytorch_comparison;
+        const gen = ml.generator_attribution;
+        if (pt || gen) {
+          this.dom.pytorchCrosscheckBar.style.display = 'flex';
+          const parts = [];
+          if (pt) {
+            const ptPct = (pt.overall_ai_probability * 100).toFixed(1);
+            const agreeTag = pt.agreement_with_rf ? '✓ Consensus' : '⚠ Divergent';
+            parts.push(`${ptPct}% AI (${agreeTag})`);
+          }
+          if (gen) {
+            parts.push(`Origin: ${gen.predicted_label} (${(gen.confidence * 100).toFixed(0)}%)`);
+          }
+          this.dom.pytorchCrosscheckVal.innerText = parts.join(' • ');
+        } else {
+          this.dom.pytorchCrosscheckBar.style.display = 'none';
+        }
+      }
     }
   }
 
   renderSynthesis() {
     if (!this.state.xai || !this.dom.synthesisText) return;
-    const text = this.state.activeLang === 'id' 
-      ? this.state.xai.forensic_synthesis_id 
-      : this.state.xai.forensic_synthesis_en;
+    const isLayman = this.state.explanationMode === 'layman';
+    const isId = this.state.activeLang === 'id';
+
+    const text = isLayman
+      ? (isId ? (this.state.xai.layman_synthesis_id || this.state.xai.forensic_synthesis_id) : (this.state.xai.layman_synthesis_en || this.state.xai.forensic_synthesis_en))
+      : (isId ? this.state.xai.forensic_synthesis_id : this.state.xai.forensic_synthesis_en);
 
     const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     this.dom.synthesisText.innerHTML = formatted;
+
+    // Render K2 Highlighted 5s Audio Snippets when in Layman Mode
+    if (this.dom.laymanSnippetsBox && this.dom.laymanSnippetsList) {
+      const snippets = this.state.xai.highlighted_snippets || [];
+      if (isLayman && snippets.length > 0) {
+        this.dom.laymanSnippetsBox.style.display = 'block';
+        this.dom.laymanSnippetsList.innerHTML = snippets.map((s) => {
+          const title = isId ? s.title_id : s.title_en;
+          const cue = isId ? s.cue_id : s.cue_en;
+          return `
+            <div class="layman-snippet-item">
+              <div>
+                <strong>${s.start_sec.toFixed(1)}s – ${s.end_sec.toFixed(1)}s (${title}):</strong>
+                <span>${cue}</span>
+              </div>
+              <button type="button" class="btn-play-snippet" data-start="${s.start_sec}">▶ Play ${s.start_sec.toFixed(0)}s–${s.end_sec.toFixed(0)}s</button>
+            </div>
+          `;
+        }).join('');
+
+        this.dom.laymanSnippetsList.querySelectorAll('.btn-play-snippet').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const st = parseFloat(btn.getAttribute('data-start') || '0');
+            if (this.onSeekAudio) this.onSeekAudio(st, true);
+          });
+        });
+      } else {
+        this.dom.laymanSnippetsBox.style.display = 'none';
+      }
+    }
   }
 
   renderTimeline() {

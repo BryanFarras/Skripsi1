@@ -361,7 +361,7 @@ class AudioForensicExplainer:
 
     def explain_vector(self, feat_raw: np.ndarray, feat_scaled: np.ndarray) -> Dict[str, Any]:
         """
-        Computes local feature attribution for a single 110-dim scaled feature vector.
+        Computes local feature attribution for a single 120-dim scaled feature vector.
         """
         feat_scaled_2d = feat_scaled.reshape(1, -1)
         prob_ai = float(self.model.predict_proba(feat_scaled_2d)[0, 1])
@@ -415,9 +415,14 @@ class AudioForensicExplainer:
                 "human_meaning": "Pengukuran amplop parameter sinyal akustik.",
                 "ai_cue": "Menunjukkan deviasi dari profil rata-rata rekaman acuan."
             })
+            layman = self._feature_to_layman_observation(fname, is_ai=True)
             top_positive.append({
                 "feature": fname,
                 "title": meta["title"],
+                "layman_title_id": layman["title_id"],
+                "layman_title_en": layman["title_en"],
+                "layman_cue_id": layman["cue_id"],
+                "layman_cue_en": layman["cue_en"],
                 "shap_value": round(float(shap_values_raw[i]), 4),
                 "raw_value": round(float(feat_raw[i]), 3),
                 "unit": meta["unit"],
@@ -437,9 +442,14 @@ class AudioForensicExplainer:
                 "human_meaning": "Pengukuran amplop parameter sinyal akustik.",
                 "ai_cue": "Konsisten dengan profil rekaman studio referensi."
             })
+            layman = self._feature_to_layman_observation(fname, is_ai=False)
             top_negative.append({
                 "feature": fname,
                 "title": meta["title"],
+                "layman_title_id": layman["title_id"],
+                "layman_title_en": layman["title_en"],
+                "layman_cue_id": layman["cue_id"],
+                "layman_cue_en": layman["cue_en"],
                 "shap_value": round(float(shap_values_raw[i]), 4),
                 "raw_value": round(float(feat_raw[i]), 3),
                 "unit": meta["unit"],
@@ -450,6 +460,12 @@ class AudioForensicExplainer:
                 "explanation": meta["human_meaning"]
             })
 
+        layman_nl = self._build_layman_argument(
+            prob_ai=prob_ai,
+            top_pos=top_positive,
+            top_neg=top_negative
+        )
+
         nl_explanation = self._build_forensic_argument(
             prob_ai=prob_ai,
             top_pos=top_positive,
@@ -459,9 +475,9 @@ class AudioForensicExplainer:
         benchmark_eval = {
             "total_slices_analyzed": total_slices,
             "aggregation_method": "Rata-rata nilai SHAP per segmen (Mean of segment-level TreeSHAP)",
-            "model_architecture": "Random Forest",
+            "model_architecture": "Random Forest (120-D Open-Source Benchmark)",
             "decision_rule": "SPOOF jika rata-rata probabilitas segmen >= 0.50",
-            "primary_acoustic_indicator": "Air-Band Spectral Contrast (Band 6: >7.7 kHz)"
+            "primary_acoustic_indicator": "RMS Energy Variance (rms_std), MFCC-13 & Sub-Audio Envelope Modulation"
         }
 
         return {
@@ -469,10 +485,13 @@ class AudioForensicExplainer:
             "ai_probability": round(prob_ai, 4),
             "human_probability": round(1.0 - prob_ai, 4),
             "base_value": round(float(self.base_value), 4),
+            "total_features_evaluated": len(self.feature_names),
             "top_positive_features": top_positive,
             "top_negative_features": top_negative,
             "forensic_synthesis_id": nl_explanation["id"],
             "forensic_synthesis_en": nl_explanation["en"],
+            "layman_synthesis_id": layman_nl["id"],
+            "layman_synthesis_en": layman_nl["en"],
             "benchmark_eval": benchmark_eval,
             "all_shap_values": {self.feature_names[i]: round(float(shap_values_raw[i]), 4) for i in range(len(self.feature_names))}
         }
@@ -532,3 +551,132 @@ class AudioForensicExplainer:
             )
 
         return {"id": id_text, "en": en_text}
+
+    @staticmethod
+    def _feature_to_layman_observation(fname: str, is_ai: bool) -> Dict[str, str]:
+        """
+        Translates technical DSP feature identifiers into plain perceptual musical language
+        free of variable names and mathematical Shapley numbers (Condition K2).
+        """
+        if fname.startswith("rms_"):
+            return {
+                "title_id": "Dinamika Keras-Lembut Suara",
+                "title_en": "Loudness & Dynamic Breathing",
+                "cue_id": (
+                    "Tingkat keras-lembut suara terdengar terlalu rata dan padat sepanjang bagian ini, kurang memiliki ayunan dinamika alami permainan manusia."
+                    if is_ai else
+                    "Ayunan keras-lembut suara terdengar bernapas secara organik seperti petikan atau pukulan instrumen sungguhan."
+                ),
+                "cue_en": (
+                    "Volume dynamics feel overly uniform and tightly compressed, lacking the natural breathing of live human performance."
+                    if is_ai else
+                    "Volume dynamics breathe naturally with organic expressive swells typical of real acoustic performance."
+                ),
+            }
+        if fname.startswith("mod_"):
+            return {
+                "title_id": "Denyut Halus Latar Suara",
+                "title_en": "Subtle Background Pulse Regularity",
+                "cue_id": (
+                    "Terdapat keteraturan denyut halus berulang pada tekstur suara yang lazim muncul dari pemrosesan mesin pembuat musik digital."
+                    if is_ai else
+                    "Aliran getaran suara mengalir luwes tanpa pola denyut mekanis yang berulang kaku."
+                ),
+                "cue_en": (
+                    "A subtle mechanical pulse pattern is present in the sound texture, typical of digital music generation engines."
+                    if is_ai else
+                    "The sound envelope flows organically without rigid or mechanical background pulsing."
+                ),
+            }
+        if fname.startswith("delta_mfcc_"):
+            return {
+                "title_id": "Perpindahan Antar-Nada & Ketukan",
+                "title_en": "Note-to-Note Attack Transitions",
+                "cue_id": (
+                    "Perpindahan cepat antar-nada dan ketukan terdengar agak licin atau kabur dibanding serangan instrumen fisik."
+                    if is_ai else
+                    "Serangan awal tiap nada dan ketukan terdengar tegas serta artikulatif layaknya dimainkan langsung oleh musisi."
+                ),
+                "cue_en": (
+                    "Rapid transitions between notes sound slightly smeared compared to crisp physical instrument attacks."
+                    if is_ai else
+                    "Note attacks and transitions sound crisp and naturally articulated as in live playing."
+                ),
+            }
+        if fname.startswith("mfcc_"):
+            return {
+                "title_id": "Warna Nada & Karakter Instrumen",
+                "title_en": "Timbral Warmth & Instrument Color",
+                "cue_id": (
+                    "Warna suara instrumen atau vokal memiliki tekstur sintetis halus yang berbeda dari resonansi kayu, senar, atau ruang rekaman asli."
+                    if is_ai else
+                    "Warna suara memancarkan resonansi hangat yang kaya seperti pantulan instrumen asli di ruang studio."
+                ),
+                "cue_en": (
+                    "Instrument timbre carries a smooth synthetic sheen distinct from physical wood, string, or studio resonance."
+                    if is_ai else
+                    "Instrument tone carries rich, natural acoustic body and realistic room resonance."
+                ),
+            }
+        if "rolloff" in fname or "hf_ratio" in fname or "contrast" in fname:
+            return {
+                "title_id": "Kejernihan Nada Tinggi & Gemerincing",
+                "title_en": "High-Note Clarity & Airiness",
+                "cue_id": (
+                    "Detail suara bernada tinggi (seperti desis simbal atau petikan halus) terdengar agak tumpul dan meredup lebih cepat."
+                    if is_ai else
+                    "Detail gemerincing frekuensi tinggi terdengar jernih, lepas, dan berkilau alami."
+                ),
+                "cue_en": (
+                    "High-pitched details (such as cymbal shimmer or string air) sound slightly veiled and roll off early."
+                    if is_ai else
+                    "High-frequency shimmer and airiness sound open, crisp, and naturally detailed."
+                ),
+            }
+        return {
+            "title_id": "Tekstur & Kejernihan Akustik",
+            "title_en": "Acoustic Texture & Clarity",
+            "cue_id": (
+                "Kepadatan tekstur latar terdengar sedikit menyatu seperti hasil olahan komputer."
+                if is_ai else
+                "Pemisahan tekstur antar-suara terdengar bersih dan alami."
+            ),
+            "cue_en": (
+                "Background sonic texture sounds slightly blended in a computer-synthesized manner."
+                if is_ai else
+                "Separation and texture across musical elements sound clean and organic."
+            ),
+        }
+
+    @staticmethod
+    def _build_layman_argument(prob_ai: float, top_pos: List[Dict], top_neg: List[Dict]) -> Dict[str, str]:
+        """Builds Condition K2 plain-language summary without feature variable names or SHAP numbers."""
+        if prob_ai >= 0.5:
+            cues_id = [f["layman_cue_id"] for f in top_pos[:2] if f.get("layman_cue_id")]
+            cues_en = [f["layman_cue_en"] for f in top_pos[:2] if f.get("layman_cue_en")]
+            joined_id = " Selain itu, ".join(cues_id) if len(cues_id) <= 1 else f"{cues_id[0]} {cues_id[1]}"
+            joined_en = " ".join(cues_en)
+            return {
+                "id": (
+                    f"Sistem menilai rekaman ini cenderung merupakan **Musik Buatan AI** ({prob_ai*100:.0f}% kemungkinan AI). "
+                    f"{joined_id} Dengarkan cuplikan bagian lagu yang ditandai di bawah untuk merasakan cirinya secara langsung."
+                ),
+                "en": (
+                    f"The system assesses this track as likely **AI-Generated Music** ({prob_ai*100:.0f}% AI likelihood). "
+                    f"{joined_en} Listen to the highlighted short audio clips below to hear these traits directly."
+                ),
+            }
+        cues_id = [f["layman_cue_id"] for f in top_neg[:2] if f.get("layman_cue_id")]
+        cues_en = [f["layman_cue_en"] for f in top_neg[:2] if f.get("layman_cue_en")]
+        joined_id = f"{cues_id[0]} {cues_id[1]}" if len(cues_id) >= 2 else (cues_id[0] if cues_id else "")
+        joined_en = " ".join(cues_en)
+        return {
+            "id": (
+                f"Sistem menilai rekaman ini cenderung merupakan **Rekaman Musik Manusia Asli** ({(1-prob_ai)*100:.0f}% kemungkinan Manusia). "
+                f"{joined_id} Putar cuplikan bagian lagu di bawah untuk mendengarkan detail keasliannya."
+            ),
+            "en": (
+                f"The system assesses this track as likely an **Authentic Human Recording** ({(1-prob_ai)*100:.0f}% Human likelihood). "
+                f"{joined_en} Play the highlighted clips below to hear these natural acoustic details."
+            ),
+        }

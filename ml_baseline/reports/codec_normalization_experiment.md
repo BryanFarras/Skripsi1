@@ -1,61 +1,41 @@
-# Laporan Eksperimen Uji Penyeragaman Kodek dan Normalisasi Kenyaringan
+# Laporan Eksperimen Penyeragaman Kodek Sejati (MP3 128 kbps CBR) & Stabilitas TreeSHAP (CU2)
 
-> **Dokumen Rujukan:** Masukan Teknis Pembimbing Butir 1 (`whatsapp messages.txt`)  
-> **Rumusan Masalah Terkait:** RM 2 (Ketahanan Akustik terhadap Normalisasi Kodek & EBU R128)  
-> **Tanggal Eksperimen:** 2026-11-03 17:45:51  
-
----
-
-## 1. Motivasi & Latar Belakang Eksperimen
-Akurasi mendekati atau mencapai 100% pada model linier (*Logistic Regression*) merupakan indikator kuat terjadinya *shortcut learning* (korelasi semu), di mana model mengenali perbedaan artefak perekaman/kompresi berkas (MUSDB18 berformat AAC/MP4 versus Suno berformat MP3) serta ketimpangan kenyaringan (*loudness imbalance*), bukan karakteristik intrinsik sintesis AI.
-
-Untuk membuktikannya, dilakukan pengujian komparasi sebelum dan sesudah penyeragaman format uncompressed WAV PCM 16-bit 22.050 Hz dan normalisasi kenyaringan standar ITU-R BS.1770 / EBU R128 (-14 LUFS).
+> **Tanggal Eksperimen:** `2026-12-06 04:53:22`  
+> **Protokol CU2.1:** Dekode gelombang mentah $\to$ Re-encode seragam **FFmpeg `libmp3lame -b:a 128k` CBR** $\to$ Dekode mono `22.050 Hz` $\to$ Normalisasi **EBU R128 (`-14,0 LUFS`)** $\to$ *True-Peak Limiter* **`-1,0 dBTP`** $\to$ Kuantisasi **WAV PCM 16-bit** (`120` fitur akustik & modulasi).  
+> **Partisi & Statistik CU2.2:** *Stratified Track-Level Grouping* identik + *Cluster Bootstrap per Lagu* (`95% CI`, 5 *seed*).
 
 ---
 
-## 2. Tabel Hasil Perbandingan Performa
+## 1. Perbandingan Performa Sebelum vs Sesudah Penyeragaman Kodek MP3 128k & -14 LUFS
 
-| Kondisi Audio | Model Klasifikasi | Akurasi | F1-Score | ROC-AUC | EER |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **Kondisi 1: Raw (Tanpa Normalisasi)** | Logistic Regression (Linier) | 70.67% | 64.52% | 76.89% | 30.56% |
-| | Random Forest (Non-linier) | 81.33% | 81.08% | 95.89% | 10.56% |
-| **Kondisi 2: EBU R128 (-14 LUFS)** | Logistic Regression (Linier) | 81.33% | 78.79% | 92.30% | 17.22% |
-| | Random Forest (Non-linier) | 85.33% | 84.51% | 97.85% | 9.44% |
+| Kondisi Audio | Model | Balanced Acc (95% CI) | ROC-AUC (95% CI) | Akurasi | F1-Score | EER |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **1. Raw (Wadah & LUFS Asli)** | Logistic Regression | 84.50% (71.1–96.7%) | 95.15% (87.4–99.4%) | 84.50% | 85.97% | 12.50% |
+| | **Random Forest** | **82.50%** (65.5–95.6%) | **92.29%** (78.5–100.0%) | 82.50% | 82.93% | 16.00% |
+| **2. Standardized (MP3 128k + -14 LUFS)** | Logistic Regression | 86.00% (74.3–96.6%) | 95.79% (88.5–99.7%) | 86.00% | 87.04% | 11.00% |
+| | **Random Forest** | **84.50%** (67.5–97.0%) | **93.66%** (81.3–100.0%) | 84.50% | 85.17% | 15.00% |
 
----
-
-## 3. Analisis Perubahan Fitur Dominan (Feature Importance Shift)
-
-### A. Fitur Teratas pada Kondisi Raw (Tanpa Normalisasi)
-- **Logistic Regression:**
-  - `mfcc_3_mean` (Koefisien Absolut: 1.3183)
-  - `mfcc_6_mean` (Koefisien Absolut: 0.9953)
-  - `spec_contrast_b0_mean` (Koefisien Absolut: 0.8943)
-  - `mfcc_20_mean` (Koefisien Absolut: 0.7621)
-  - `spec_contrast_b3_std` (Koefisien Absolut: 0.7254)
-- **Random Forest:**
-  - `mfcc_3_mean` (Importance: 9.31%)
-  - `spec_contrast_b3_std` (Importance: 8.48%)
-  - `mfcc_1_mean` (Importance: 5.64%)
-  - `spec_contrast_b1_std` (Importance: 5.04%)
-  - `zcr_mean` (Importance: 3.68%)
-
-### B. Fitur Teratas pada Kondisi Normalisasi (-14 LUFS EBU R128)
-- **Logistic Regression:**
-  - `rms_mean` (Koefisien Absolut: 1.2311)
-  - `mfcc_3_mean` (Koefisien Absolut: 1.1979)
-  - `rms_std` (Koefisien Absolut: 1.048)
-  - `spec_contrast_b0_mean` (Koefisien Absolut: 0.8318)
-  - `mfcc_6_mean` (Koefisien Absolut: 0.6732)
-- **Random Forest:**
-  - `mfcc_3_mean` (Importance: 9.72%)
-  - `spec_contrast_b3_std` (Importance: 7.53%)
-  - `rms_std` (Importance: 7.01%)
-  - `rms_mean` (Importance: 5.14%)
-  - `spec_contrast_b1_std` (Importance: 5.08%)
+- **Proporsi Trek Terkena *True-Peak Limiter* (`-1,0 dBTP`):** Bona-fide = `100.0%`, Spoof = `93.75%`.
+- **Tafsir Pra-Registrasi:** *AUC 0.70-0.94: Sebagian pemisahan awal berasal dari kodek/kenyaringan, namun sinyal intrinsik sintesis AI tetap bertahan signifikan.*
 
 ---
 
-## 4. Kesimpulan Saintifik
-1. Normalisasi kenyaringan EBU R128 (-14 LUFS) membuktikan pergeseran ketergantungan model dari fitur berbasis energi mentah (RMS/amplitudo) menuju fitur bentuk spektral murni (kontras dan sentroid spektral).
-2. Model Random Forest tetap mempertahankan pemisahan kelas yang konsisten berbasis struktur harmonik non-linier, sementara model linier tidak lagi dapat memanfaatkan jalan pintas kenyaringan rekaman.
+## 2. Stabilitas Peringkat Atribusi TreeSHAP & Pergeseran Frekuensi Tinggi (CU2.3)
+
+- **Korelasi Peringkat Spearman ($\rho$):** `0.9202` ($p = 6.810e-50$)
+- **Korelasi Peringkat Kendall ($\tau$):** `0.7557` ($p = 1.914e-34$)
+- **Porsi Atribusi SHAP Frekuensi Tinggi (`hf_ratio` & `spec_rolloff`):**
+  - Sebelum Penyeragaman (Raw): `7.83%`
+  - Sesudah Penyeragaman (MP3 128k CBR + -14 LUFS): `7.03%` ($\Delta = -0.80\%$)
+
+### 5 Fitur TreeSHAP Teratas Sesudah Penyeragaman Kodek MP3 128k CBR:
+1. `mod_energy_std` (`mean(|SHAP|)` = `0.05319`)
+1. `rms_std` (`mean(|SHAP|)` = `0.04087`)
+1. `rms_mean` (`mean(|SHAP|)` = `0.03392`)
+1. `mfcc_7_mean` (`mean(|SHAP|)` = `0.02939`)
+1. `mfcc_13_mean` (`mean(|SHAP|)` = `0.02212`)
+
+---
+
+## 3. Catatan Keterbatasan & Ancaman Validitas (CU2.4)
+Penyeragaman kodek ke MP3 128 kbps CBR menyamakan batas pemotongan pita atas (*low-pass cutoff* ~16 kHz) dan derau kuantisasi MDCT pada kedua kelas, namun secara fisik tidak menghapus 100% residu kompresi generasi pertama (*double compression / transcode artifact*) apabila berkas sumber awal sudah berasal dari wadah kompresi *lossy*.

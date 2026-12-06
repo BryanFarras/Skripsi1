@@ -114,7 +114,7 @@ export class MetadataInspector {
       this.dom.metaValWindow.innerText = `5.0s (50% Overlap)`;
     }
     if (this.dom.metaValFeatures) {
-      this.dom.metaValFeatures.innerText = `110 Acoustic Dims`;
+      this.dom.metaValFeatures.innerText = `120 Acoustic & Mod Dims`;
     }
   }
 }

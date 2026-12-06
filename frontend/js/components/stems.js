@@ -204,6 +204,15 @@ export function renderStemResults(data) {
     card.className = 'stem-item-card';
     card.dataset.stemKey = key;
 
+    const det = item.ai_detection;
+    const aiBadgeHtml = det
+      ? `<span class="stem-size" style="color: ${det.overall_ai_probability >= 0.5 ? '#f87171' : '#34d399'}; font-weight: 700;">${(det.overall_ai_probability * 100).toFixed(1)}% AI</span>`
+      : '';
+    const topShapFeat = det?.xai?.top_positive_features?.[0] || det?.xai?.top_negative_features?.[0];
+    const shapNoteHtml = topShapFeat
+      ? ` • Top TreeSHAP: ${topShapFeat.title} (${topShapFeat.shap_value >= 0 ? '+' : ''}${topShapFeat.shap_value.toFixed(3)})`
+      : '';
+
     card.innerHTML = `
       <div class="stem-card-top">
         <div class="stem-item-left">
@@ -211,8 +220,9 @@ export function renderStemResults(data) {
             <div class="stem-name-row">
               <span class="stem-name">${conf.label}</span>
               <span class="stem-size">${item.size_formatted}</span>
+              ${aiBadgeHtml}
             </div>
-            <p class="stem-desc">${conf.desc}</p>
+            <p class="stem-desc">${conf.desc}${shapNoteHtml}</p>
           </div>
         </div>
         <div class="stem-item-actions">

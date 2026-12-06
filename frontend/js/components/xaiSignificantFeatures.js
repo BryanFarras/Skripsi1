@@ -63,6 +63,8 @@ export class SignificantFeaturesManager {
     }
 
     const maxAbsShap = Math.max(...items.map(f => Math.abs(f.shap_value)), 0.05);
+    const isLayman = this.state.explanationMode === 'layman';
+    const isId = this.state.activeLang === 'id';
 
     let html = '';
     items.forEach((item, idx) => {
@@ -74,8 +76,41 @@ export class SignificantFeaturesManager {
       const barClass = isAi ? 'fill-ai' : 'fill-human';
       const cueClass = isAi ? '' : 'cue-human';
 
+      if (isLayman) {
+        const lTitle = isId ? (item.layman_title_id || item.title) : (item.layman_title_en || item.title);
+        const lCue = isId ? (item.layman_cue_id || item.forensic_cue) : (item.layman_cue_en || item.forensic_cue);
+        const dirBadge = isAi
+          ? (isId ? 'Ciri Musik AI' : 'AI Trait')
+          : (isId ? 'Ciri Musik Manusia' : 'Human Trait');
+
+        html += `
+          <div class="feature-item-row">
+            <div class="feature-row-top">
+              <div class="feature-identity">
+                <span class="feature-rank">#${idx + 1}</span>
+                <span class="feature-title-name">${lTitle}</span>
+              </div>
+              <div class="feature-metrics-badge">
+                <span class="shap-pill ${pillClass}">${dirBadge}</span>
+              </div>
+            </div>
+
+            <div class="feature-bar-track">
+              <div class="feature-bar-fill ${barClass}" style="width: ${barPct.toFixed(1)}%;"></div>
+            </div>
+
+            <div class="feature-sub-boxes">
+              <div class="feature-box box-cue ${cueClass}">
+                <strong>${isId ? 'Apa yang Terdengar:' : 'What You Hear:'}</strong> ${lCue}
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const empiricalBadge = item.empirical_rank
-        ? `<span class="empirical-rank-badge" title="Ranked #${item.empirical_rank} in baseline evaluation on 8,297 slices (${item.empirical_importance}% importance)">⚡ #${item.empirical_rank} Global Driver (${item.empirical_importance}%)</span>`
+        ? `<span class="empirical-rank-badge" title="Ranked #${item.empirical_rank} in open-source foundation models evaluation on 3,750 slices (${item.empirical_importance}% importance)">⚡ #${item.empirical_rank} Global Driver (${item.empirical_importance}%)</span>`
         : '';
 
       html += `

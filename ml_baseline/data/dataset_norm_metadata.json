@@ -1,11 +1,22 @@
 {
-  "num_samples": 270,
-  "num_features": 108,
-  "num_spoof_samples": 120,
-  "num_bonafide_samples": 150,
-  "num_tracks": 18,
+  "num_samples": 800,
+  "num_features": 120,
+  "num_spoof_samples": 400,
+  "num_bonafide_samples": 400,
+  "num_tracks": 32,
+  "tools": [
+    "acestep",
+    "heartmula",
+    "diffrhythm",
+    "muse"
+  ],
+  "suno_status": "REMOVED & REPLACED BY ACE-STEP (Open-Source Thesis Scope)",
   "loudness_normalized": true,
+  "mp3_128k_cbr_standardized": true,
   "target_lufs": -14.0,
+  "true_peak_limit_dbtp": -1.0,
+  "limiter_engaged_bonafide_pct": 100.0,
+  "limiter_engaged_spoof_pct": 93.75,
   "feature_names": [
     "mfcc_1_mean",
     "mfcc_1_std",
@@ -95,6 +106,8 @@
     "spec_rolloff85_std",
     "spec_rolloff95_mean",
     "spec_rolloff95_std",
+    "spec_rolloff99_mean",
+    "spec_rolloff99_std",
     "spec_flatness_mean",
     "spec_flatness_std",
     "spec_contrast_b0_mean",
@@ -114,10 +127,20 @@
     "rms_mean",
     "rms_std",
     "hf_ratio_mean",
-    "hf_ratio_std"
+    "hf_ratio_std",
+    "hf_ratio_9k_mean",
+    "hf_ratio_9k_std",
+    "spec_crest_mean",
+    "spec_crest_std",
+    "mod_peak_12_5_ratio",
+    "mod_peak_21_5_ratio",
+    "mod_peak_25_0_ratio",
+    "mod_peak_50_0_ratio",
+    "mod_spectral_flatness",
+    "mod_energy_std"
   ],
   "sample_rate": 22050,
   "slice_duration_sec": 5.0,
   "slice_hop_sec": 2.5,
-  "created_at": "2026-11-03 17:45:25"
+  "created_at": "2026-12-06 04:53:12"
 }

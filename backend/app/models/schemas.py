@@ -65,9 +65,15 @@ class AIForensicMetrics(BaseModel):
 class XAIFeatureContribution(BaseModel):
     feature: str
     title: str
+    layman_title_id: Optional[str] = None
+    layman_title_en: Optional[str] = None
+    layman_cue_id: Optional[str] = None
+    layman_cue_en: Optional[str] = None
     shap_value: float
     raw_value: float
     unit: str
+    empirical_rank: Optional[int] = None
+    empirical_importance: Optional[float] = None
     direction: str
     forensic_cue: str
     explanation: str
@@ -77,10 +83,15 @@ class XAIEngineResult(BaseModel):
     ai_probability: float
     human_probability: float
     base_value: float
+    total_features_evaluated: Optional[int] = 120
     top_positive_features: List[XAIFeatureContribution]
     top_negative_features: List[XAIFeatureContribution]
     forensic_synthesis_id: str
     forensic_synthesis_en: str
+    layman_synthesis_id: Optional[str] = None
+    layman_synthesis_en: Optional[str] = None
+    highlighted_snippets: Optional[List[Dict[str, Any]]] = None
+    benchmark_eval: Optional[Dict[str, Any]] = None
     all_shap_values: Optional[Dict[str, float]] = None
 
 class MLDetectorResult(BaseModel):
@@ -93,6 +104,8 @@ class MLDetectorResult(BaseModel):
     total_slices_analyzed: int
     timeline: List[Dict[str, Any]]
     xai: Optional[XAIEngineResult] = None
+    pytorch_comparison: Optional[Dict[str, Any]] = None
+    generator_attribution: Optional[Dict[str, Any]] = None
 
 class AnalysisResponse(BaseModel):
     metadata: AudioMetadata
@@ -102,6 +115,5 @@ class AnalysisResponse(BaseModel):
     waterfall_3d: Optional[Waterfall3DData] = None
     forensics: AIForensicMetrics
     ml_detector: Optional[MLDetectorResult] = None
-    similar_songs: Optional[Dict[str, Any]] = None
     online_info: Optional[Dict[str, Any]] = None
 

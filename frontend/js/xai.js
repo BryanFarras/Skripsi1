@@ -9,7 +9,7 @@ import { MetadataInspector } from './components/xaiMetadata.js';
 import { ForensicVerdictManager } from './components/xaiVerdict.js';
 import { SignificantFeaturesManager } from './components/xaiSignificantFeatures.js';
 import { AudioUploader } from './components/xaiUploader.js';
-import { SongSimilarityManager } from './components/xaiSongSimilarity.js';
+import { MultiStemXaiManager } from './components/xaiStems.js';
 
 // Global Reactive State
 const state = {
@@ -23,6 +23,7 @@ const state = {
   duration: 0,
   activeFilter: 'all', // 'all', 'ai', 'human'
   activeLang: 'id',   // 'id', 'en'
+  explanationMode: 'expert', // 'expert' (K1) or 'layman' (K2)
   waveformPeaks: []
 };
 
@@ -31,7 +32,7 @@ const loadingOverlay = document.getElementById('loadingOverlay');
 const loadingText = document.getElementById('loadingText');
 const loadingSub = document.getElementById('loadingSub');
 
-function showLoading(msg, sub = 'Extracting 110-D DSP features & running TreeSHAP...') {
+function showLoading(msg, sub = 'Extracting 120-D DSP & modulation features & running TreeSHAP...') {
   if (loadingText) loadingText.innerText = msg;
   if (loadingSub) loadingSub.innerText = sub;
   if (loadingOverlay) loadingOverlay.style.display = 'flex';
@@ -53,9 +54,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 3. Forensic Verdict, Narrative & Timeline
   let player;
-  const verdictManager = new ForensicVerdictManager(state, (seekTimestamp) => {
-    player?.seekTo(seekTimestamp);
-  });
+  const verdictManager = new ForensicVerdictManager(
+    state,
+    (seekTimestamp, autoPlay = false) => {
+      player?.seekTo(seekTimestamp);
+      if (autoPlay && player?.audio && player.audio.paused) {
+        player.togglePlay?.();
+      }
+    },
+    () => {
+      featuresManager.render();
+    }
+  );
 
   // 4. Audio Waveform Player (Waves seekbar visualizer)
   player = new WaveformAudioPlayer(state, (activeSlice) => {
@@ -71,10 +81,20 @@ document.addEventListener('DOMContentLoaded', () => {
     hideLoading
   );
 
-  // 6. Song Similarity Manager (Internet audio match & acoustic retrieval)
-  const similarityManager = new SongSimilarityManager(state, (url) => {
-    uploader?.analyzeOnlineUrl(url);
-  });
+  // 6. Multi-Stem TreeSHAP Audit Manager (Demucs v4)
+  const stemXaiManager = new MultiStemXaiManager(
+    state,
+    (stemKey, stemDetector) => {
+      verdictManager.renderAll(stemDetector, stemDetector.xai, `STEM: ${stemKey.toUpperCase()}`);
+      featuresManager.render(stemDetector.xai);
+    },
+    (fullMixDetector) => {
+      verdictManager.renderAll(fullMixDetector, fullMixDetector.xai);
+      featuresManager.render(fullMixDetector.xai);
+    },
+    showLoading,
+    hideLoading
+  );
 
   // 7. Audio Uploader (Drag & Drop, File Picker, Sample Loader)
   uploader = new AudioUploader(
@@ -115,22 +135,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Update metadata profile
     metadataInspector.render(data.metadata, totalSlices);
 
-    // Update song similarity matches from web
-    if (data.similar_songs) {
-      similarityManager.render(data.similar_songs);
-    } else {
-      similarityManager.performSearch();
-    }
-
     // Update verdict, synthesis narrative and timeline
     verdictManager.renderAll(data.ml_detector, state.xai);
 
     // Update significant features list
     featuresManager.render(state.xai);
+
+    // Reset multi-stem XAI panel for new track
+    stemXaiManager.resetForNewTrack(data.ml_detector);
   }
 
   // 7. Auto-load initial demo track on first visit
-  uploader.analyzeLocalPath('backend/uploads/02f6189c-c03.mp3');
+  uploader.analyzeLocalPath('backend/uploads/acestep_01_indie_pop.mp3');
 
   console.log('AI Music Detector — TreeSHAP Modular Architecture Initialized.');
 });

@@ -7,9 +7,9 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-Demucs%20v4-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
-An end-to-end, scientifically validated audio forensic framework and REST service designed to detect **AI-generated synthetic music** (_Spoof_, e.g., Suno AI) versus **authentic human studio master recordings** (_Bona-fide_, e.g., MUSDB18).
+An end-to-end, scientifically validated audio forensic framework and REST service designed to detect **open-source AI-generated synthetic music** (_Spoof_: **ACE-Step v1.5**, **HeartMuLa**, **DiffRhythm**, and **Muse**) versus **authentic human studio & traditional recordings** (_Bona-fide_: **MUSDB18** & Indonesian traditional instruments).
 
-Unlike conventional "black-box" deep learning models, this system provides full transparency using **110-dimensional Digital Signal Processing (DSP) acoustic feature extraction** paired with **Explainable AI (TreeSHAP)**, producing quantitative feature attributions and natural-language forensic diagnostic summaries suitable for academic defense and forensic auditing.
+Unlike conventional "black-box" deep learning models, this system provides full transparency using **120-dimensional Digital Signal Processing (DSP) acoustic & sub-audio envelope modulation feature extraction** under **EBU R128 (-14.0 LUFS) loudness normalization** paired with **Explainable AI (TreeSHAP)** and a benchmarked **PyTorch Residual MLP (`DeepAudioClassifier`)**, producing quantitative feature attributions and objective forensic diagnostic summaries suitable for both lay listeners and forensic specialists.
 
 ---
 
@@ -17,12 +17,12 @@ Unlike conventional "black-box" deep learning models, this system provides full 
 
 1. [Key Capabilities & Innovations](#key-capabilities--innovations)
 2. [Academic Benchmarks & Evaluation](#academic-benchmarks--evaluation)
-3. [110-D Acoustic Feature Taxonomy](#110-d-acoustic-feature-taxonomy)
+3. [120-D Acoustic & Modulation Feature Taxonomy](#120-d-acoustic--modulation-feature-taxonomy)
 4. [Explainable AI (TreeSHAP) Diagnostics](#explainable-ai-treeshap-diagnostics)
 5. [Repository Structure](#repository-structure)
 6. [Quickstart & Installation](#quickstart--installation)
 7. [Running the Application](#running-the-application)
-8. [Machine Learning Workflow (CLI)](#machine-learning-workflow-cli)
+8. [Machine Learning & PyTorch Workflow (CLI)](#machine-learning--pytorch-workflow-cli)
 9. [Stem Separation Tool](#stem-separation-tool)
 10. [REST API Documentation](#rest-api-documentation)
 11. [Citation & Academic Context](#citation--academic-context)
@@ -31,55 +31,74 @@ Unlike conventional "black-box" deep learning models, this system provides full 
 
 ## Key Capabilities & Innovations
 
-- **Inherent Domain Interpretability**: Extracts 110 physical acoustic signal dimensions per 5.0-second sliding window with 50% overlap.
-- **Strict Anti-Leakage Partitioning**: Uses `GroupShuffleSplit` by `track_id` so that temporal slices from any song are strictly isolated to either the training set or the test set—guaranteeing 0% data leakage.
-- **Multi-Model Benchmarking**: Compares Random Forest, Support Vector Machine (RBF), Logistic Regression, and Multi-Layer Perceptron (MLP).
-- **Explainable AI (XAI)**: Native TreeSHAP integration computes exact additive Shapley values $\phi_i(x)$ for every audio frame, explaining precisely _why_ a song is flagged as AI or Human.
-- **Natural Language Forensic Synthesis**: Converts numerical Shapley attributions into structured, human-readable forensic diagnostic reports.
-- **Multi-Stem Decomposition**: Integrates Meta's Demucs v4 to break down songs into 5 individual stems (`mixture`, `vocals`, `drums`, `bass`, `other`) for component-wise forensic auditing.
-- **FastAPI Production Backend**: High-throughput asynchronous service featuring multi-format audio decoding (WAV, MP3, FLAC, M4A), caching, and high-resolution figure exports.
+- **Inherent Domain Interpretability (120-D)**: Extracts 120 physical acoustic and sub-audio modulation dimensions per 5.0-second sliding window (50% overlap) at 22,050 Hz mono under EBU R128 (-14.0 LUFS) loudness normalization.
+- **Codec Frame-Rate Modulation Signatures**: Captures Hilbert envelope periodicity peaks corresponding to open-source neural audio codecs (`12.5 Hz` HeartCodec, `21.5 Hz` DiffRhythm-VAE, `25.0 Hz` MuCodec, `50.0 Hz` ACE-Step DAC).
+- **Strict Anti-Leakage Partitioning**: Uses `GroupShuffleSplit` & 5-Fold `StratifiedGroupKFold` by `track_id` across 3,750 slices (150 unique tracks) guaranteeing 0% song-chunk leakage, plus MP3 128 kbps CBR codec-standardization ablation.
+- **Classical + Deep Neural Benchmarking**: Compares 7 tabular ML classifiers (Random Forest, Extra Trees, HistGradientBoosting, LightGBM, SVM, MLP, Logistic Regression) alongside 3 generations of PyTorch neural architectures (`ShallowAudioClassifier` v1 $\to$ `DeepMLPClassifier` v2 $\to$ `DeepAudioClassifier` v3 ResMLP), plus multi-class generator attribution.
+- **Explainable AI (XAI) & Adaptive Modes**: Native segment-level TreeSHAP integration ($\bar{\phi}_i = \frac{1}{K}\sum \phi_{k,i}$) with dual **Layman (K2)** and **Expert Forensic (K1)** explanation modes.
+- **Multi-Stem Decomposition & Per-Stem XAI**: Integrates Meta's Demucs v4 to break down songs into discrete stems (`mixture`, `vocals`, `drums`, `bass`, `other`) with per-stem TreeSHAP forensic auditing.
+- **Cross-Domain Indonesian Traditional Music Generalization**: Zero-shot evaluation on controlled non-vocal Indonesian regional instrument pairs (Gamelan, Rindik Bambu, Sasando, Angklung, Kolintang).
 
 ---
 
 ## Academic Benchmarks & Evaluation
 
-The champion classifier was evaluated on a held-out test set under strict track-level grouping:
+Evaluated on **3,750 audio segments (5.0s window, 2.5s hop)** across **150 unique tracks** (`2,800` train / `950` test slices) under strict track-level grouping:
 
-| Classifier Model                 |  Accuracy  |  F1-Score  |   ROC-AUC   | Equal Error Rate (EER) | Training Time |
-| :------------------------------- | :--------: | :--------: | :---------: | :--------------------: | :-----------: |
-| **Random Forest (Champion)**     | **96.67%** | **97.73%** | **100.00%** |       **0.00%**        |    0.176 s    |
-| **Support Vector Machine (RBF)** |   95.83%   |   97.14%   |   99.70%    |         5.56%          |    0.018 s    |
-| **Logistic Regression (L2)**     |   96.67%   |   97.73%   |   99.07%    |         3.89%          |    0.005 s    |
-| **Multi-Layer Perceptron (MLP)** |   85.83%   |   89.70%   |   91.52%    |         12.78%         |    0.070 s    |
+### 1. Tabular ML & PyTorch Single-Split Benchmark
 
-> **Forensic Significance of EER = 0.00%**: In international biometric and audio deepfake benchmarks (e.g., ASVspoof), Equal Error Rate (EER) is the gold standard operating point where False Acceptance Rate (FAR) equals False Rejection Rate (FRR). A 0.00% EER represents complete discriminative separation between bona-fide and synthetic tracks on held-out test data.
+| Classifier Model | Accuracy | Balanced Acc | F1-Score | ROC-AUC | Equal Error Rate (EER) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Random Forest (Champion XAI)** | **98.21%** | **97.24%** | **98.79%** | **99.82%** | **2.00%** |
+| **PyTorch `DeepAudioClassifier` (v3 ResMLP)** | **97.58%** | **96.69%** | **98.36%** | **99.63%** | **2.34%** |
+| **Extra Trees** | 97.05% | 95.17% | 98.02% | 99.48% | 1.46% |
+| **HistGradientBoosting** | 96.53% | 93.91% | 97.68% | 99.74% | 1.66% |
+| **LightGBM** | 96.32% | 93.77% | 97.54% | 99.73% | 2.07% |
+| **Support Vector Machine (RBF)** | 96.00% | 93.81% | 97.32% | 99.49% | 3.30% |
+| **Multi-Layer Perceptron (Sklearn)** | 94.95% | 92.07% | 96.62% | 98.14% | 7.51% |
+| **Logistic Regression (L2)** | 90.53% | 88.69% | 93.51% | 95.54% | 10.83% |
+
+### 2. Per-Generator Detection Performance (Random Forest Champion)
+
+| Generator / Class | Target Type | Test Slices | Recall / Specificity |
+| :--- | :--- | :---: | :---: |
+| **ACE-Step v1.5** | AI Spoof (`ACESTEP`) | 200 | 97.50% |
+| **DiffRhythm** | AI Spoof (`DIFFRHYTHM`) | 200 | 100.00% |
+| **HeartMuLa** | AI Spoof (`HEARTMULA`) | 100 | 100.00% |
+| **Muse** | AI Spoof (`MUSE`) | 200 | 100.00% |
+| **MUSDB18 Studio** | Bona-fide (`BONAFIDE`) | 250 | 95.20% |
+
+### 3. PyTorch `DeepAudioClassifier` 5-Fold `StratifiedGroupKFold` Validation
+
+- **Mean Accuracy**: `98.67% ± 0.94%` (`Balanced Acc`: `96.67% ± 2.36%`)
+- **Mean F1-Score**: `99.18% ± 0.58%` (`ROC-AUC`: `99.97% ± 0.04%`, `EER`: `0.52% ± 0.80%`)
 
 ---
 
-## 110-D Acoustic Feature Taxonomy
+## 120-D Acoustic & Modulation Feature Taxonomy
 
 Implemented in [`ml_baseline/features.py`](file:///c:/Users/asus/Documents/SKRIPSI/APPS/MY-AIDETECTOR/ml_baseline/features.py):
 
-| Feature Category                  |  Dims   | Parameters                             | Forensic Significance                                                                                                                         |
-| :-------------------------------- | :-----: | :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MFCC (1–20)**                   |   40    | `mfcc_1..20_mean`, `std`               | Spectral envelope and timbral characteristics. AI voice/instrument generators display distinct vocoder artifacts in high-order MFCCs.         |
-| **Delta MFCC (1–20)**             |   40    | `delta_mfcc_1..20_mean`, `std`         | Velocity of timbral transitions. Uncovers phase inconsistencies and unnatural micro-transient jumps in latent diffusion models.               |
-| **Spectral Contrast (7 Bands)**   |   14    | `spec_contrast_b0..b6_mean`, `std`     | Peak-to-valley energy difference across octave bands. **Band 6 (>7.7 kHz) is the #1 most discriminative feature** for AI vocoder compression. |
-| **Spectral Rolloff (85% & 95%)**  |    4    | `spec_rolloff85..95_mean`, `std`       | Energy cutoff boundary frequencies. Accurately detects vocoder _brickwall cutoffs_ between 14 kHz and 18 kHz.                                 |
-| **Spectral Centroid & Bandwidth** |    4    | `spec_centroid_mean..std`, `bandwidth` | Center of mass and frequency dispersion of the spectrum. Human studio masters have wider, more natural dynamic dispersion.                    |
-| **Spectral Flatness**             |    2    | `spec_flatness_mean`, `std`            | Ratio of geometric to arithmetic mean of power. Flags background phase smearing and vocoder hiss.                                             |
-| **Zero-Crossing Rate (ZCR)**      |    2    | `zcr_mean`, `zcr_std`                  | Noise density and percussive transient crispness.                                                                                             |
-| **RMS Energy**                    |    2    | `rms_mean`, `rms_std`                  | Dynamic loudness variation and amplitude envelope.                                                                                            |
-| **High-Frequency Energy Ratio**   |    2    | `hf_ratio_mean`, `std`                 | Power ratio above 7.7 kHz vs total spectrum. Validates presence of natural "Air Band" frequencies.                                            |
-| **TOTAL FEATURE DIMENSIONS**      | **110** |                                        | Extracted per 5.0-second audio segment                                                                                                        |
+| Feature Category | Dims | Parameters | Forensic Significance |
+| :--- | :---: | :--- | :--- |
+| **MFCC (1–20)** | 40 | `mfcc_1..20_mean`, `std` | Spectral envelope and fine timbral resonance contours (`mfcc_13_mean` is #2 rank). |
+| **Delta MFCC (1–20)** | 40 | `delta_mfcc_1..20_mean`, `std` | Micro-transient timbral velocity across frames (`delta_mfcc_12_std` is #5 rank). |
+| **Spectral Contrast (Bands 0–5)** | 12 | `spec_contrast_b0..b5_mean`, `std` | Peak-to-valley harmonic contrast across 6 octave bands (100 Hz – 6.4 kHz). |
+| **Spectral Rolloff (85%, 95%, 99%)** | 6 | `spec_rolloff85/95/99_mean`, `std` | High-frequency energy ceiling & brickwall cutoff boundaries. |
+| **Spectral Centroid & Bandwidth** | 4 | `spec_centroid`, `spec_bandwidth` | Spectral center of mass and frequency dispersion. |
+| **Spectral Flatness & Crest Factor** | 4 | `spec_flatness`, `spec_crest` | Diffusion noise floor vs. harmonic tonal sharpness. |
+| **Zero-Crossing Rate & RMS Energy** | 4 | `zcr`, `rms_mean`, `rms_std` | Micro-dynamic loudness fluctuation under -14 LUFS (`rms_std` is #1 rank). |
+| **High-Frequency Energy Ratios** | 4 | `hf_ratio` (>7.7k), `hf_ratio_9k` (>9k) | Upper air-band energy retention & lossy codec cutoff indicators. |
+| **Envelope Modulation Periodicity** | 6 | `mod_peak_12.5/21.5/25/50`, `flatness`, `std` | Hilbert sub-audio envelope signatures of neural audio codec frame rates (`mod_energy_std` is #3 rank). |
+| **TOTAL FEATURE DIMENSIONS** | **120** | | Extracted per 5.0-second audio segment at 22,050 Hz |
 
-### Top Acoustic Discriminators (Gini Feature Importance)
+### Top Acoustic Discriminators (Gini Feature Importance on 120-D Corpus)
 
-1. **`spec_contrast_b6_mean` (16.93%)**: Octave band 6 (>7.7 kHz) peak-to-valley contrast anomaly.
-2. **`mfcc_17_mean` (10.61%)**: High-order harmonic resonance envelope distortion.
-3. **`spec_rolloff85_mean` (5.76%)**: 85% energy concentration brickwall cutoff.
-4. **`mfcc_16_mean` (4.68%)**: Mid-high timbral modulation artifact.
-5. **`mfcc_2_mean` (4.34%)**: Spectral tilt (bass vs. treble ratio).
+1. **`rms_std` (6.84%)**: Micro-dynamic amplitude fluctuation after -14.0 LUFS EBU R128 normalization.
+2. **`mfcc_13_mean` (4.76%)**: Mid-high order cepstral envelope resonance contour.
+3. **`mod_energy_std` (4.34%)**: Sub-audio Hilbert envelope modulation variance (200 Hz envelope rate).
+4. **`rms_mean` (3.83%)**: Effective RMS density / crest factor compression under normalized loudness.
+5. **`delta_mfcc_12_std` (3.36%)**: Frame-to-frame cepstral micro-transient velocity variance.
 
 ---
 
@@ -87,9 +106,9 @@ Implemented in [`ml_baseline/features.py`](file:///c:/Users/asus/Documents/SKRIP
 
 Implemented in [`ml_baseline/explainability.py`](file:///c:/Users/asus/Documents/SKRIPSI/APPS/MY-AIDETECTOR/ml_baseline/explainability.py):
 
-Based on cooperative game theory (Lundberg & Lee, _Nature Machine Intelligence_ 2020), every test segment $x$ is explained as:
+Based on cooperative game theory (Lundberg & Lee, _Nature Machine Intelligence_ 2020), every 5.0s slice $k$ is explained via exact TreeSHAP and aggregated at track level:
 
-$$f(x) = \phi_0 + \sum_{i=1}^{110} \phi_i(x)$$
+$$\bar{p}_{\text{AI}} = \phi_0 + \sum_{i=1}^{120} \bar{\phi}_i, \quad \bar{\phi}_i = \frac{1}{K}\sum_{k=1}^{K} \phi_{k,i}$$
 
 - $\phi_0$: Population baseline expectation (~0.50).
 - $\phi_i(x) > 0$: Acoustic dimensions pushing the prediction towards **AI-Generated (Spoof)**.
@@ -157,16 +176,26 @@ MY-AIDETECTOR/
 │       └── visualizer.js               # WebAudio FFT & interactive audio player
 ├── ml_baseline/
 │   ├── config.py                       # Audio hyperparameters (sample_rate=22050, slice_sec=5.0)
-│   ├── features.py                     # 110-dimensional DSP feature extraction engine
+│   ├── features.py                     # 120-dimensional DSP & modulation feature extraction engine
+│   ├── normalization.py                # MP3 128k CBR codec standardization & EBU R128 (-14 LUFS)
+│   ├── benchmark_codec_bias.py         # Codec/loudness ablation & TreeSHAP rank stability benchmark
+│   ├── multiclass_attribution.py       # Multi-class generator family attribution experiment
 │   ├── dataset.py                      # Temporal slicing & track-level group dataset builder
 │   ├── train.py                        # Model trainer & multi-classifier benchmarker
 │   ├── evaluate.py                     # EER, ROC-AUC, and Confusion Matrix reporter
-│   ├── explainability.py               # TreeSHAP explainer engine & natural language generator
+│   ├── explainability.py               # TreeSHAP explainer engine (Layman K2 & Expert K1 modes)
 │   ├── predict.py                      # Sliding-window inference CLI & Python API
-│   ├── baseline_adapter.py             # FastAPI adapter for seamless ML integration
-│   ├── data/                           # Tabular dataset (CSV, NPZ, metadata.json)
+│   ├── baseline_adapter.py             # FastAPI adapter for Random Forest, Multi-Class & PyTorch
+│   ├── data/                           # Tabular datasets & controlled Indonesian traditional pairs
 │   ├── models/                         # Serialized models (.joblib) & metrics.json
-│   └── reports/                        # Markdown benchmark reports
+│   └── reports/                        # Markdown & JSON benchmark reports
+├── pytorch_training/
+│   ├── config.py                       # Hyperparameters for DeepAudioClassifier (120-D input)
+│   ├── models/deep_audio_classifier.py # v1 ShallowMLP, v2 DeepMLP, v3 Residual DeepAudioClassifier
+│   ├── train.py                        # PyTorch trainer + 5-Fold StratifiedGroupKFold validator
+│   ├── plot_training_logs.py           # 300 DPI PNG & vector PDF training/ROC/EER plot generator
+│   ├── checkpoints/                    # Trained PyTorch weights (best_deep_audio_classifier.pt)
+│   └── reports/                        # PyTorch training & K-Fold CV evaluation report
 ├── misc/
 │   ├── app document/                   # Research notes, model guides, XAI documentation
 ├── requirements.txt                # Master dependencies specification
@@ -321,17 +350,27 @@ python run_server.py
 
 ---
 
-## Machine Learning Workflow (CLI)
+## Machine Learning & PyTorch Workflow (CLI)
 
-The machine learning module is completely self-contained within `ml_baseline/`. The pre-extracted tabular dataset (`ml_baseline/data/dataset.csv`, `dataset.npz`) and pre-trained champion Random Forest model (`ml_baseline/models/baseline_classifier.joblib`) are packaged directly in the repository, enabling immediate training, benchmarking, and forensic inference out of the box:
+The machine learning and deep neural network modules are self-contained within `ml_baseline/` and `pytorch_training/`:
 
-### 1. Train Classifiers & Benchmark
+### 1. Train Tabular Classifiers & Multi-Class Attribution
 
 ```bash
 python ml_baseline/train.py
+python ml_baseline/multiclass_attribution.py
 ```
 
-_Trains Random Forest, SVM, Logistic Regression, and MLP with strict 75/25 track-level grouping using `ml_baseline/data/dataset.npz`. Automatically updates `baseline_classifier.joblib`, `feature_scaler.joblib`, and `metrics.json`._
+_Trains Random Forest, Extra Trees, HistGradientBoosting, LightGBM, SVM, Logistic Regression, and MLP with strict 75/25 track-level grouping using `ml_baseline/data/dataset.npz`, plus multi-class generator attribution (`BONAFIDE`, `ACESTEP`, `DIFFRHYTHM`, `HEARTMULA`, `MUSE`)._
+
+### 2. Train PyTorch `DeepAudioClassifier` (v1–v3 + 5-Fold CV)
+
+```bash
+python pytorch_training/train.py
+python pytorch_training/plot_training_logs.py
+```
+
+_Trains progressive PyTorch neural architectures (`v1` $\to$ `v2` $\to$ `v3` Residual MLP) and runs 5-Fold `StratifiedGroupKFold` cross-validation._
 
 ### 2. Generate Evaluation Report
 

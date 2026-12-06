@@ -205,57 +205,6 @@
 
         </div>
 
-        <!-- RIGHT CARD: Song Similarity (Warm Cream) -->
-        <div class="hero-card similarity-hero-card" id="similarityCard">
-          <div class="similarity-card-header">
-            <div class="similarity-header-titles">
-              <h2 class="similarity-main-title">Acoustic Similarity & Reference Tracks</h2>
-              <span class="similarity-subtitle">Multi-Dimensional Music Retrieval (DISCO • Shazam • SongFinder)</span>
-            </div>
-            <span class="similarity-acoustic-tag" id="simAcousticTag">Acoustic Search</span>
-          </div>
-
-          <!-- Acoustic Descriptors Bar (BPM, Musical Key, Vocal Ratio, Shazam Constellation Density) -->
-          <div class="sim-acoustic-descriptors" id="simDescriptorsBar">
-            <div class="sim-descriptor-pill" id="pillTempo">
-              <span class="sim-pill-label">Tempo</span>
-              <span class="sim-pill-val" id="simValTempo">120 BPM</span>
-            </div>
-            <div class="sim-descriptor-pill" id="pillKey">
-              <span class="sim-pill-label">Key</span>
-              <span class="sim-pill-val" id="simValKey">A Minor</span>
-            </div>
-            <div class="sim-descriptor-pill" id="pillVocal">
-              <span class="sim-pill-label">Vocals</span>
-              <span class="sim-pill-val" id="simValVocal">Instrumental</span>
-            </div>
-            <div class="sim-descriptor-pill" id="pillPeaks">
-              <span class="sim-pill-label">Landmarks</span>
-              <span class="sim-pill-val" id="simValPeaks">35.0 peaks/s</span>
-            </div>
-          </div>
-
-          <!-- Filter Tabs for Acoustic Twins, Same Tempo, Same Key, Vibe Siblings -->
-          <div class="sim-filter-tabs" id="simFilterTabs">
-            <button type="button" class="sim-filter-btn active" data-filter="all">All Matches</button>
-            <button type="button" class="sim-filter-btn" data-filter="twin">Acoustic Twins</button>
-            <button type="button" class="sim-filter-btn" data-filter="tempo">Same Tempo</button>
-            <button type="button" class="sim-filter-btn" data-filter="key">Same Key</button>
-            <button type="button" class="sim-filter-btn" data-filter="vibe">Vibe Siblings</button>
-          </div>
-
-          <div class="similarity-search-row">
-            <input type="text" id="simSearchInput" class="similarity-search-input" placeholder="Search reference track or artist on web..." />
-            <button type="button" id="simSearchBtn" class="btn-similarity-search">Search Online</button>
-          </div>
-
-          <span class="similarity-status-cue" id="simStatusCue">Scanning internet audio databases for matches...</span>
-
-          <div class="similarity-matches-list" id="simMatchesList">
-            <!-- Dynamically populated with real matching tracks -->
-          </div>
-        </div>
-
       </div>
 
       <!-- FULL-WIDTH BOTTOM CONTAINER: Audio Playback + 5s Slice (do not add an outer box for the wave visualizer) -->
@@ -352,7 +301,7 @@
               <span class="verdict-dot">●</span> SPOOF (AI-GENERATED)
             </h2>
 
-            <!-- Probability Meter -->
+              <!-- Probability Meter -->
             <div class="verdict-probability-container">
               <div class="verdict-prob-labels">
                 <span class="prob-ai-label" id="probAiLabel">AI (Spoof): <strong id="probAiText">55.9%</strong></span>
@@ -363,6 +312,12 @@
                 <div class="prob-bar-fill-ai" id="meterAi" style="width: 55.9%;"></div>
                 <div class="prob-bar-fill-human" id="meterHuman" style="width: 44.1%;"></div>
                 <div class="prob-bar-center-marker" title="Decision Boundary (50%)"></div>
+              </div>
+
+              <!-- PyTorch DeepAudioClassifier Cross-Check Strip -->
+              <div class="pytorch-crosscheck-bar" id="pytorchCrosscheckBar" style="display: none;">
+                <span class="pytorch-crosscheck-label">NEURAL CROSS-CHECK (PyTorch ResMLP v3):</span>
+                <span class="pytorch-crosscheck-val" id="pytorchCrosscheckVal">--</span>
               </div>
             </div>
 
@@ -382,7 +337,7 @@
               </div>
               <div class="stat-cell">
                 <span class="stat-cell-title" id="statTitle4">EVALUATED DIMS</span>
-                <span class="stat-cell-value" id="statTotalFeatures">110 Acoustic Dims</span>
+                <span class="stat-cell-value" id="statTotalFeatures">120 Acoustic &amp; Mod Dims</span>
               </div>
             </div>
 
@@ -407,13 +362,21 @@
               </div>
 
               <div class="lang-toggle-group">
+                <button type="button" class="lang-btn active" id="modeBtnExpert" title="Condition K1: Full 120-D DSP & TreeSHAP Diagnostics">Expert (K1)</button>
+                <button type="button" class="lang-btn" id="modeBtnLayman" title="Condition K2: Plain Musical Cues & Audio Snippets">Layman (K2)</button>
                 <button type="button" class="lang-btn active" id="langBtnId">ID</button>
                 <button type="button" class="lang-btn" id="langBtnEn">EN</button>
               </div>
             </div>
 
             <div class="narrative-textbox" id="synthesisText">
-              Audio diklasifikasikan sebagai <strong>SPOOF (AI-Generated)</strong> dengan keyakinan 56.0%. Bukti forensik utama yang mendorong prediksi ini adalah 'MFCC 16 (Upper Timbral Formant)' (+0.09) dan '85% Energy Spectral Rolloff' (+0.06). Pola amplop cepstral (MFCC orde tinggi) menunjukkan ketidakwajaran yang konsisten dengan artefak sintesis suara AI.
+              Audio diklasifikasikan sebagai <strong>SPOOF (AI-Generated)</strong> dengan keyakinan 56.0%. Bukti forensik utama yang mendorong prediksi ini adalah 'MFCC 13 (Fine Spectral Envelope Contour)' (+0.05) dan 'RMS Energy Variance' (+0.04).
+            </div>
+
+            <!-- Highlighted Playable 5s Snippets (Condition K2 Layman Mode) -->
+            <div class="layman-snippets-box" id="laymanSnippetsBox" style="display: none;">
+              <div class="layman-snippets-title">🎧 Highlighted Audio Moments (Click to Play 5s Clip):</div>
+              <div class="layman-snippets-list" id="laymanSnippetsList"></div>
             </div>
 
             <button type="button" class="btn-copy-thesis" id="copySynthesisBtn">
@@ -423,6 +386,22 @@
               </svg>
               Copy Diagnosis for Thesis
             </button>
+          </div>
+
+          <!-- Card 3: Multi-Stem TreeSHAP Forensic Audit (Demucs v4) -->
+          <div class="xai-panel-card stem-xai-panel" id="stemXaiCard">
+            <div class="panel-header-line">
+              <span class="panel-sub-label">MULTI-STEM XAI DECOMPOSITION (DEMUCS V4)</span>
+              <span class="panel-badge-pill">5 Stems</span>
+            </div>
+            <p class="xai-stem-status" id="xaiStemStatus">
+              Decompose track via Demucs v4 to isolate per-stem (Vocals, Drums, Bass, Other) TreeSHAP attributions.
+            </p>
+            <div class="xai-stem-toolbar">
+              <button type="button" class="btn-copy-thesis" id="xaiSplitStemsBtn">Run Multi-Stem XAI Audit (Demucs v4)</button>
+              <button type="button" class="btn-copy-thesis" id="xaiRestoreMixBtn" style="display: none;">↺ Restore Full Mix XAI</button>
+            </div>
+            <div class="xai-stem-list" id="xaiStemList"></div>
           </div>
 
         </aside>
@@ -482,7 +461,7 @@
   <div class="xai-loading-overlay" id="loadingOverlay" style="display: none;">
     <div class="xai-spinner"></div>
     <span class="xai-loading-text" id="loadingText">Processing Audio...</span>
-    <span class="xai-loading-sub" id="loadingSub">Extracting 110 DSP dimensions & running TreeSHAP...</span>
+    <span class="xai-loading-sub" id="loadingSub">Extracting 120 DSP &amp; modulation dimensions &amp; running TreeSHAP...</span>
   </div>
 
   <!-- JavaScript (Modular ES Architecture) -->

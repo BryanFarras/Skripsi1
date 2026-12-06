@@ -1,225 +1,535 @@
 {
-  "experiment_title": "Audio Codec and Loudness Normalization Confounding Bias Test",
-  "timestamp": "2026-11-03 17:45:51",
+  "experiment_title": "True MP3 128 kbps CBR Re-Encoding & EBU R128 Loudness Standardization Test (CU2)",
+  "timestamp": "2026-12-06 04:53:22",
+  "protocol": {
+    "codec": "FFmpeg libmp3lame 128 kbps CBR -> 22,050 Hz Mono -> WAV PCM 16-bit",
+    "loudness": "EBU R128 -14.0 LUFS",
+    "true_peak_limiter": "-1.0 dBTP",
+    "bootstrap": "Track-Cluster Bootstrap (95% CI, 5 seeds x 200 resamples)"
+  },
+  "shap_rank_stability": {
+    "spearman_rho": 0.9202,
+    "spearman_p_value": 6.810124525844715e-50,
+    "kendall_tau": 0.7557,
+    "kendall_p_value": 1.913815024896348e-34,
+    "hf_shap_share_raw_pct": 7.83,
+    "hf_shap_share_standardized_pct": 7.03,
+    "hf_shap_delta_pct": -0.8,
+    "limiter_engaged_bonafide_pct": 100.0,
+    "limiter_engaged_spoof_pct": 93.75,
+    "pre_registered_interpretation": "AUC 0.70-0.94: Sebagian pemisahan awal berasal dari kodek/kenyaringan, namun sinyal intrinsik sintesis AI tetap bertahan signifikan."
+  },
   "raw_condition": {
-    "condition": "Raw (Unnormalized)",
-    "total_samples": 270,
-    "train_samples": 195,
-    "test_samples": 75,
-    "train_tracks": 13,
-    "test_tracks": 5,
+    "condition": "Raw (Unstandardized Container & Loudness)",
+    "total_samples": 800,
+    "num_features": 120,
+    "train_samples": 600,
+    "test_samples": 200,
+    "train_tracks": 24,
+    "test_tracks": 8,
     "models": {
       "Logistic Regression (Linear)": {
-        "accuracy": 0.7066666666666667,
-        "balanced_accuracy": 0.7,
-        "f1_score": 0.6451612903225806,
-        "roc_auc": 0.7688888888888888,
-        "eer": 0.3055555555555556,
-        "eer_threshold": 0.4221498966217041,
-        "fit_time_sec": 0.013,
+        "accuracy": 0.845,
+        "balanced_accuracy": 0.845,
+        "f1_score": 0.8597,
+        "roc_auc": 0.9515,
+        "eer": 0.125,
+        "eer_threshold": 0.909,
+        "balanced_accuracy_95ci": [
+          0.7106,
+          0.9667
+        ],
+        "roc_auc_95ci": [
+          0.8737,
+          0.994
+        ],
+        "fit_time_sec": 0.035,
         "top_10_features": [
           {
-            "feature": "mfcc_3_mean",
-            "abs_coefficient": 1.3183
-          },
-          {
-            "feature": "mfcc_6_mean",
-            "abs_coefficient": 0.9953
-          },
-          {
-            "feature": "spec_contrast_b0_mean",
-            "abs_coefficient": 0.8943
-          },
-          {
-            "feature": "mfcc_20_mean",
-            "abs_coefficient": 0.7621
-          },
-          {
-            "feature": "spec_contrast_b3_std",
-            "abs_coefficient": 0.7254
-          },
-          {
-            "feature": "spec_contrast_b4_mean",
-            "abs_coefficient": 0.6808
-          },
-          {
-            "feature": "mfcc_19_mean",
-            "abs_coefficient": 0.6586
-          },
-          {
-            "feature": "mfcc_12_mean",
-            "abs_coefficient": 0.6207
+            "feature": "mfcc_7_mean",
+            "abs_coefficient": 1.7827
           },
           {
             "feature": "rms_std",
-            "abs_coefficient": 0.582
+            "abs_coefficient": 1.6379
           },
           {
-            "feature": "spec_contrast_b5_mean",
-            "abs_coefficient": 0.5726
+            "feature": "mfcc_9_mean",
+            "abs_coefficient": 1.6067
+          },
+          {
+            "feature": "mfcc_8_mean",
+            "abs_coefficient": 1.4725
+          },
+          {
+            "feature": "rms_mean",
+            "abs_coefficient": 1.287
+          },
+          {
+            "feature": "spec_rolloff99_std",
+            "abs_coefficient": 1.1718
+          },
+          {
+            "feature": "mfcc_18_mean",
+            "abs_coefficient": 1.1636
+          },
+          {
+            "feature": "spec_rolloff95_mean",
+            "abs_coefficient": 1.1552
+          },
+          {
+            "feature": "mfcc_1_std",
+            "abs_coefficient": 1.0617
+          },
+          {
+            "feature": "mfcc_19_std",
+            "abs_coefficient": 1.0081
           }
         ]
       },
       "Random Forest (Non-linear)": {
-        "accuracy": 0.8133333333333334,
-        "balanced_accuracy": 0.8444444444444444,
-        "f1_score": 0.8108108108108109,
-        "roc_auc": 0.9588888888888889,
-        "eer": 0.10555555555555554,
-        "eer_threshold": 0.6634444444444444,
-        "fit_time_sec": 0.176,
+        "accuracy": 0.825,
+        "balanced_accuracy": 0.825,
+        "f1_score": 0.8293,
+        "roc_auc": 0.9229,
+        "eer": 0.16,
+        "eer_threshold": 0.5702,
+        "balanced_accuracy_95ci": [
+          0.655,
+          0.956
+        ],
+        "roc_auc_95ci": [
+          0.7855,
+          1.0
+        ],
+        "fit_time_sec": 0.283,
         "top_10_features": [
           {
-            "feature": "mfcc_3_mean",
-            "importance": 0.0931
+            "feature": "rms_std",
+            "importance": 0.0712
           },
           {
-            "feature": "spec_contrast_b3_std",
-            "importance": 0.0848
+            "feature": "rms_mean",
+            "importance": 0.0527
           },
           {
-            "feature": "mfcc_1_mean",
-            "importance": 0.0564
+            "feature": "mod_energy_std",
+            "importance": 0.0382
           },
           {
-            "feature": "spec_contrast_b1_std",
-            "importance": 0.0504
+            "feature": "mfcc_7_mean",
+            "importance": 0.0331
           },
           {
-            "feature": "zcr_mean",
-            "importance": 0.0368
-          },
-          {
-            "feature": "spec_contrast_b0_mean",
-            "importance": 0.0364
-          },
-          {
-            "feature": "mfcc_12_mean",
-            "importance": 0.0295
+            "feature": "mfcc_13_mean",
+            "importance": 0.0287
           },
           {
             "feature": "spec_contrast_b4_std",
-            "importance": 0.0279
+            "importance": 0.0282
           },
           {
-            "feature": "mfcc_1_std",
-            "importance": 0.0235
+            "feature": "mfcc_18_std",
+            "importance": 0.0223
           },
           {
-            "feature": "spec_contrast_b3_mean",
-            "importance": 0.0221
+            "feature": "delta_mfcc_19_std",
+            "importance": 0.022
+          },
+          {
+            "feature": "mfcc_19_std",
+            "importance": 0.0217
+          },
+          {
+            "feature": "delta_mfcc_18_std",
+            "importance": 0.0188
+          }
+        ],
+        "high_freq_shap_share_pct": 7.83,
+        "top_10_shap_features": [
+          {
+            "feature": "rms_std",
+            "mean_abs_shap": 0.04703
+          },
+          {
+            "feature": "rms_mean",
+            "mean_abs_shap": 0.04091
+          },
+          {
+            "feature": "mod_energy_std",
+            "mean_abs_shap": 0.02373
+          },
+          {
+            "feature": "spec_contrast_b4_std",
+            "mean_abs_shap": 0.02223
+          },
+          {
+            "feature": "mfcc_7_mean",
+            "mean_abs_shap": 0.02197
+          },
+          {
+            "feature": "mfcc_13_mean",
+            "mean_abs_shap": 0.01681
+          },
+          {
+            "feature": "delta_mfcc_19_std",
+            "mean_abs_shap": 0.01559
+          },
+          {
+            "feature": "mfcc_19_std",
+            "mean_abs_shap": 0.0154
+          },
+          {
+            "feature": "mfcc_18_std",
+            "mean_abs_shap": 0.01463
+          },
+          {
+            "feature": "spec_contrast_b5_std",
+            "mean_abs_shap": 0.01409
+          }
+        ]
+      }
+    }
+  },
+  "standardized_condition": {
+    "condition": "Standardized (MP3 128k CBR + -14.0 LUFS + -1.0 dBTP)",
+    "total_samples": 800,
+    "num_features": 120,
+    "train_samples": 600,
+    "test_samples": 200,
+    "train_tracks": 24,
+    "test_tracks": 8,
+    "models": {
+      "Logistic Regression (Linear)": {
+        "accuracy": 0.86,
+        "balanced_accuracy": 0.86,
+        "f1_score": 0.8704,
+        "roc_auc": 0.9579,
+        "eer": 0.11,
+        "eer_threshold": 0.8553,
+        "balanced_accuracy_95ci": [
+          0.7432,
+          0.9659
+        ],
+        "roc_auc_95ci": [
+          0.885,
+          0.9971
+        ],
+        "fit_time_sec": 0.023,
+        "top_10_features": [
+          {
+            "feature": "rms_mean",
+            "abs_coefficient": 2.0559
+          },
+          {
+            "feature": "mfcc_7_mean",
+            "abs_coefficient": 1.782
+          },
+          {
+            "feature": "rms_std",
+            "abs_coefficient": 1.3965
+          },
+          {
+            "feature": "mfcc_8_mean",
+            "abs_coefficient": 1.3692
+          },
+          {
+            "feature": "mfcc_9_mean",
+            "abs_coefficient": 1.1897
+          },
+          {
+            "feature": "delta_mfcc_1_std",
+            "abs_coefficient": 1.0008
+          },
+          {
+            "feature": "mod_spectral_flatness",
+            "abs_coefficient": 0.9611
+          },
+          {
+            "feature": "mfcc_15_mean",
+            "abs_coefficient": 0.9477
+          },
+          {
+            "feature": "delta_mfcc_5_std",
+            "abs_coefficient": 0.912
+          },
+          {
+            "feature": "mfcc_19_std",
+            "abs_coefficient": 0.9063
+          }
+        ]
+      },
+      "Random Forest (Non-linear)": {
+        "accuracy": 0.845,
+        "balanced_accuracy": 0.845,
+        "f1_score": 0.8517,
+        "roc_auc": 0.9366,
+        "eer": 0.15,
+        "eer_threshold": 0.5764,
+        "balanced_accuracy_95ci": [
+          0.675,
+          0.97
+        ],
+        "roc_auc_95ci": [
+          0.8133,
+          0.9996
+        ],
+        "fit_time_sec": 0.276,
+        "top_10_features": [
+          {
+            "feature": "mod_energy_std",
+            "importance": 0.0864
+          },
+          {
+            "feature": "rms_std",
+            "importance": 0.0677
+          },
+          {
+            "feature": "rms_mean",
+            "importance": 0.0613
+          },
+          {
+            "feature": "mfcc_7_mean",
+            "importance": 0.0365
+          },
+          {
+            "feature": "mfcc_13_mean",
+            "importance": 0.0289
+          },
+          {
+            "feature": "spec_contrast_b4_std",
+            "importance": 0.0282
+          },
+          {
+            "feature": "spec_contrast_b5_std",
+            "importance": 0.02
+          },
+          {
+            "feature": "mfcc_1_mean",
+            "importance": 0.0197
+          },
+          {
+            "feature": "delta_mfcc_12_std",
+            "importance": 0.0193
+          },
+          {
+            "feature": "mfcc_18_std",
+            "importance": 0.0188
+          }
+        ],
+        "high_freq_shap_share_pct": 7.03,
+        "top_10_shap_features": [
+          {
+            "feature": "mod_energy_std",
+            "mean_abs_shap": 0.05319
+          },
+          {
+            "feature": "rms_std",
+            "mean_abs_shap": 0.04087
+          },
+          {
+            "feature": "rms_mean",
+            "mean_abs_shap": 0.03392
+          },
+          {
+            "feature": "mfcc_7_mean",
+            "mean_abs_shap": 0.02939
+          },
+          {
+            "feature": "mfcc_13_mean",
+            "mean_abs_shap": 0.02212
+          },
+          {
+            "feature": "spec_contrast_b4_std",
+            "mean_abs_shap": 0.02084
+          },
+          {
+            "feature": "spec_contrast_b5_std",
+            "mean_abs_shap": 0.0154
+          },
+          {
+            "feature": "mfcc_15_mean",
+            "mean_abs_shap": 0.0121
+          },
+          {
+            "feature": "mfcc_19_std",
+            "mean_abs_shap": 0.01132
+          },
+          {
+            "feature": "mfcc_18_std",
+            "mean_abs_shap": 0.01125
           }
         ]
       }
     }
   },
   "normalized_condition": {
-    "condition": "Normalized (-14 LUFS EBU R128)",
-    "total_samples": 270,
-    "train_samples": 195,
-    "test_samples": 75,
-    "train_tracks": 13,
-    "test_tracks": 5,
+    "condition": "Standardized (MP3 128k CBR + -14.0 LUFS + -1.0 dBTP)",
+    "total_samples": 800,
+    "num_features": 120,
+    "train_samples": 600,
+    "test_samples": 200,
+    "train_tracks": 24,
+    "test_tracks": 8,
     "models": {
       "Logistic Regression (Linear)": {
-        "accuracy": 0.8133333333333334,
-        "balanced_accuracy": 0.8222222222222222,
-        "f1_score": 0.7878787878787878,
-        "roc_auc": 0.922962962962963,
-        "eer": 0.17222222222222222,
-        "eer_threshold": 0.6518376469612122,
-        "fit_time_sec": 0.014,
+        "accuracy": 0.86,
+        "balanced_accuracy": 0.86,
+        "f1_score": 0.8704,
+        "roc_auc": 0.9579,
+        "eer": 0.11,
+        "eer_threshold": 0.8553,
+        "balanced_accuracy_95ci": [
+          0.7432,
+          0.9659
+        ],
+        "roc_auc_95ci": [
+          0.885,
+          0.9971
+        ],
+        "fit_time_sec": 0.023,
         "top_10_features": [
           {
             "feature": "rms_mean",
-            "abs_coefficient": 1.2311
+            "abs_coefficient": 2.0559
           },
           {
-            "feature": "mfcc_3_mean",
-            "abs_coefficient": 1.1979
+            "feature": "mfcc_7_mean",
+            "abs_coefficient": 1.782
           },
           {
             "feature": "rms_std",
-            "abs_coefficient": 1.048
+            "abs_coefficient": 1.3965
           },
           {
-            "feature": "spec_contrast_b0_mean",
-            "abs_coefficient": 0.8318
+            "feature": "mfcc_8_mean",
+            "abs_coefficient": 1.3692
           },
           {
-            "feature": "mfcc_6_mean",
-            "abs_coefficient": 0.6732
-          },
-          {
-            "feature": "spec_contrast_b5_mean",
-            "abs_coefficient": 0.6312
+            "feature": "mfcc_9_mean",
+            "abs_coefficient": 1.1897
           },
           {
             "feature": "delta_mfcc_1_std",
-            "abs_coefficient": 0.6039
+            "abs_coefficient": 1.0008
           },
           {
-            "feature": "spec_contrast_b3_std",
-            "abs_coefficient": 0.5551
+            "feature": "mod_spectral_flatness",
+            "abs_coefficient": 0.9611
           },
           {
-            "feature": "zcr_mean",
-            "abs_coefficient": 0.5266
+            "feature": "mfcc_15_mean",
+            "abs_coefficient": 0.9477
           },
           {
-            "feature": "mfcc_20_mean",
-            "abs_coefficient": 0.4873
+            "feature": "delta_mfcc_5_std",
+            "abs_coefficient": 0.912
+          },
+          {
+            "feature": "mfcc_19_std",
+            "abs_coefficient": 0.9063
           }
         ]
       },
       "Random Forest (Non-linear)": {
-        "accuracy": 0.8533333333333334,
-        "balanced_accuracy": 0.8777777777777778,
-        "f1_score": 0.8450704225352113,
-        "roc_auc": 0.9785185185185186,
-        "eer": 0.09444444444444444,
-        "eer_threshold": 0.6512380952380952,
-        "fit_time_sec": 0.168,
+        "accuracy": 0.845,
+        "balanced_accuracy": 0.845,
+        "f1_score": 0.8517,
+        "roc_auc": 0.9366,
+        "eer": 0.15,
+        "eer_threshold": 0.5764,
+        "balanced_accuracy_95ci": [
+          0.675,
+          0.97
+        ],
+        "roc_auc_95ci": [
+          0.8133,
+          0.9996
+        ],
+        "fit_time_sec": 0.276,
         "top_10_features": [
           {
-            "feature": "mfcc_3_mean",
-            "importance": 0.0972
-          },
-          {
-            "feature": "spec_contrast_b3_std",
-            "importance": 0.0753
+            "feature": "mod_energy_std",
+            "importance": 0.0864
           },
           {
             "feature": "rms_std",
-            "importance": 0.0701
+            "importance": 0.0677
           },
           {
             "feature": "rms_mean",
-            "importance": 0.0514
+            "importance": 0.0613
           },
           {
-            "feature": "spec_contrast_b1_std",
-            "importance": 0.0508
+            "feature": "mfcc_7_mean",
+            "importance": 0.0365
           },
           {
-            "feature": "zcr_mean",
-            "importance": 0.0359
+            "feature": "mfcc_13_mean",
+            "importance": 0.0289
           },
           {
             "feature": "spec_contrast_b4_std",
-            "importance": 0.0292
+            "importance": 0.0282
           },
           {
-            "feature": "spec_contrast_b0_mean",
-            "importance": 0.0281
+            "feature": "spec_contrast_b5_std",
+            "importance": 0.02
           },
           {
-            "feature": "mfcc_1_std",
-            "importance": 0.0226
+            "feature": "mfcc_1_mean",
+            "importance": 0.0197
           },
           {
-            "feature": "spec_contrast_b4_mean",
-            "importance": 0.0223
+            "feature": "delta_mfcc_12_std",
+            "importance": 0.0193
+          },
+          {
+            "feature": "mfcc_18_std",
+            "importance": 0.0188
+          }
+        ],
+        "high_freq_shap_share_pct": 7.03,
+        "top_10_shap_features": [
+          {
+            "feature": "mod_energy_std",
+            "mean_abs_shap": 0.05319
+          },
+          {
+            "feature": "rms_std",
+            "mean_abs_shap": 0.04087
+          },
+          {
+            "feature": "rms_mean",
+            "mean_abs_shap": 0.03392
+          },
+          {
+            "feature": "mfcc_7_mean",
+            "mean_abs_shap": 0.02939
+          },
+          {
+            "feature": "mfcc_13_mean",
+            "mean_abs_shap": 0.02212
+          },
+          {
+            "feature": "spec_contrast_b4_std",
+            "mean_abs_shap": 0.02084
+          },
+          {
+            "feature": "spec_contrast_b5_std",
+            "mean_abs_shap": 0.0154
+          },
+          {
+            "feature": "mfcc_15_mean",
+            "mean_abs_shap": 0.0121
+          },
+          {
+            "feature": "mfcc_19_std",
+            "mean_abs_shap": 0.01132
+          },
+          {
+            "feature": "mfcc_18_std",
+            "mean_abs_shap": 0.01125
           }
         ]
       }

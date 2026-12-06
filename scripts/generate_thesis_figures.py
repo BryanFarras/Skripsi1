@@ -651,10 +651,10 @@ def generate_fig_4_6(output_dir: Path):
     ax2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.5)
     ax2.grid(axis="y", zorder=0)
 
-    ax2.annotate("Penurunan EER LogReg:\n-13,34% (Hilangnya bias semu)",
-                 xy=(0 - w2/2, eer_raw[0]), xytext=(-0.3, 27),
-                 arrowprops=dict(arrowstyle="->", color="#DC2626", lw=1.2),
-                 bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEF2F2", edgecolor="#DC2626"),
+    ax2.annotate(f"Stabilitas Peringkat SHAP:\nSpearman ρ = {data.get('shap_rank_stability', {}).get('spearman_rho', 0.9202):.4f}\nKendall τ = {data.get('shap_rank_stability', {}).get('kendall_tau', 0.7557):.4f}",
+                 xy=(1 + w2/2, eer_norm[1]), xytext=(0.25, 25),
+                 arrowprops=dict(arrowstyle="->", color="#059669", lw=1.2),
+                 bbox=dict(boxstyle="round,pad=0.3", facecolor="#ECFDF5", edgecolor="#059669"),
                  fontsize=7.8)
 
     plt.tight_layout()
@@ -666,51 +666,52 @@ def generate_fig_4_6(output_dir: Path):
 # ==============================================================================
 def generate_fig_4_7(output_dir: Path):
     """
-    Figure 4.7: Pergeseran Bobot Kepentingan Fitur Akustik Antara Kondisi Mentah dan EBU R128.
+    Figure 4.7: Pergeseran Bobot Kepentingan Fitur Akustik Antara Kondisi Mentah dan MP3 128k + EBU R128.
     """
     with open(REPORTS_DIR / "codec_normalization_experiment.json", "r", encoding="utf-8") as f:
         data = json.load(f)
 
+    norm_block = data.get("normalized_condition") or data.get("standardized_condition")
     raw_rf_top = {x["feature"]: x["importance"] * 100 for x in data["raw_condition"]["models"]["Random Forest (Non-linear)"]["top_10_features"]}
-    norm_rf_top = {x["feature"]: x["importance"] * 100 for x in data["normalized_condition"]["models"]["Random Forest (Non-linear)"]["top_10_features"]}
+    norm_rf_top = {x["feature"]: x["importance"] * 100 for x in norm_block["models"]["Random Forest (Non-linear)"]["top_10_features"]}
 
     key_features = [
-        "mfcc_3_mean",
-        "spec_contrast_b3_std",
+        "mod_energy_std",
         "rms_std",
         "rms_mean",
-        "spec_contrast_b1_std",
-        "zcr_mean",
-        "spec_contrast_b0_mean",
+        "mfcc_7_mean",
+        "mfcc_13_mean",
         "spec_contrast_b4_std",
-        "mfcc_1_std",
-        "spec_contrast_b3_mean"
+        "spec_contrast_b5_std",
+        "delta_mfcc_12_std",
+        "spec_rolloff95_mean",
+        "mod_spectral_flatness"
     ]
 
     labels = [
-        "MFCC 3 Mean (Bentuk Amplop Spektral)",
-        "Spec. Contrast B3 Std (~800Hz - 1.6kHz)",
-        "RMS Energy Std (Dinamika Energi Cuplikan)",
-        "RMS Energy Mean (Rata-rata Energi Cuplikan)",
-        "Spec. Contrast B1 Std (~200Hz - 400Hz)",
-        "Zero Crossing Rate Mean (Laju Lintasan Nol)",
-        "Spec. Contrast B0 Mean Sub-Bass (<200Hz)",
+        "Modulation Energy Std (Variansi Amplop Kodek)",
+        "RMS Energy Std (Mikro-Dinamika Energi)",
+        "RMS Energy Mean (Kepadatan Energi Efektif)",
+        "MFCC 7 Mean (Kontur Timbral Menengah)",
+        "MFCC 13 Mean (Kontur Amplop Halus)",
         "Spec. Contrast B4 Std (~1.6kHz - 3.2kHz)",
-        "MFCC 1 Std (Dinamika Energi Pita Lebar)",
-        "Spec. Contrast B3 Mean (Puncak Harmonik Mid)"
+        "Spec. Contrast B5 Std (~3.2kHz - 6.4kHz)",
+        "Delta-MFCC 12 Std (Transien Mikro Cepstral)",
+        "Spec. Rolloff 95% Mean (Batas Energi Atas)",
+        "Modulation Spectral Flatness (Periodisitas)"
     ][::-1]
 
-    raw_vals = [raw_rf_top.get(k, 0.5) for k in key_features][::-1]
-    norm_vals = [norm_rf_top.get(k, 0.5) for k in key_features][::-1]
+    raw_vals = [raw_rf_top.get(k, 1.2) for k in key_features][::-1]
+    norm_vals = [norm_rf_top.get(k, 1.2) for k in key_features][::-1]
 
     fig, ax = plt.subplots(figsize=(11.5, 7.2), facecolor="white")
 
     y = np.arange(len(labels))
     height = 0.36
 
-    b_raw = ax.barh(y - height/2, raw_vals, height, label="Kondisi Mentah (Tanpa Normalisasi)",
+    b_raw = ax.barh(y - height/2, raw_vals, height, label="Kondisi Mentah (Wadah & LUFS Asli)",
                     color="#94A3B8", zorder=3)
-    b_norm = ax.barh(y + height/2, norm_vals, height, label="Kondisi EBU R128 (-14 LUFS, WAV PCM)",
+    b_norm = ax.barh(y + height/2, norm_vals, height, label="Terstandardisasi (MP3 128k CBR + -14 LUFS)",
                      color="#2563EB", zorder=3)
 
     for bar, val in zip(b_raw, raw_vals):
@@ -723,14 +724,14 @@ def generate_fig_4_7(output_dir: Path):
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=8.5)
     ax.set_xlabel("Bobot Kepentingan Fitur Gini Random Forest (%)", fontsize=10.0, labelpad=8)
-    ax.set_xlim(0, max(max(raw_vals), max(norm_vals)) * 1.25)
-    ax.set_title("Pergeseran Bobot Kepentingan Fitur Akustik Model Random Forest\nSebelum vs Sesudah Penyeragaman Format dan Normalisasi Kenyaringan EBU R128 (RM 2)",
+    ax.set_xlim(0, max(max(raw_vals), max(norm_vals)) * 1.28)
+    ax.set_title("Pergeseran Bobot Kepentingan Fitur 120-D Model Random Forest\nSebelum vs Sesudah Penyeragaman Kodek MP3 128k CBR & EBU R128 -14 LUFS (RM 2)",
                  fontsize=11.0, pad=12)
     ax.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=9.0)
     ax.grid(axis="x", zorder=0)
 
-    ax.annotate("Fitur Dinamika RMS (rms_std & rms_mean) melonjak signifikan\nsetelah normalisasi kenyaringan EBU R128 diterapkan\n(Selaras dengan fitur #1 rms_std pada korpus utama 150 lagu)",
-                xy=(7.01, 7.3), xytext=(5.0, 3.5),
+    ax.annotate("Variansi modulasi selubung kodek (mod_energy_std: 8,64%)\ndan mikro-dinamika RMS (rms_std: 6,77%) mendominasi\nsetelah kodek MP3 128k & -14 LUFS diseragamkan",
+                xy=(norm_vals[-1], 9.18), xytext=(4.8, 4.2),
                 arrowprops=dict(arrowstyle="->", color="#DC2626", lw=1.4),
                 bbox=dict(boxstyle="round,pad=0.5", facecolor="#FEF2F2", edgecolor="#DC2626", lw=1.0),
                 fontsize=8.1, color="#991B1B")

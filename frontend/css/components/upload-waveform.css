@@ -274,30 +274,6 @@
   padding: 4px 8px;
 }
 
-/* Similar songs direct analysis button */
-.sim-track-actions-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.btn-analyze-similar {
-  background: var(--c-navy);
-  color: #ffffff;
-  border: none !important;
-  font-family: var(--font-sans);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 5px 9px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-analyze-similar:hover {
-  background: var(--c-crimson);
-}
-
 /* --------------------------------------------------------------------------
    ACTIVE AUDIO METADATA VIEW (Drop Box contains ONLY File Name & Metadata)
    -------------------------------------------------------------------------- */

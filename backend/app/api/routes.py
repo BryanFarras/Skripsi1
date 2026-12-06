@@ -18,7 +18,6 @@ from ..services.visualizer_service import (
     render_publication_plot
 )
 from ..services.detector_service import extract_forensic_metrics
-from ..services.similarity_service import derive_acoustic_profile, search_internet_similar_songs
 from ..services.stem_service import StemService
 from ..services.online_audio_service import fetch_and_process_online_audio
 from ..models.schemas import AnalysisResponse, AudioMetadata
@@ -120,11 +119,6 @@ async def upload_audio_file(request: Request):
     forensics = extract_forensic_metrics(audio, sr)
     ml_result = run_ml_inference(audio, sr)
 
-    # Compute Song Similarity matches via internet search
-    acoustic_profile = derive_acoustic_profile(forensics, tonal_bal, original_filename, audio=audio, sr=sr)
-    similar_matches = search_internet_similar_songs(acoustic_profile["search_term"], acoustic_profile, limit=6)
-    similar_data = {"profile": acoustic_profile, "matches": similar_matches}
-
     _AUDIO_CACHE[file_id] = {
         "audio": audio,
         "sample_rate": sr,
@@ -132,8 +126,7 @@ async def upload_audio_file(request: Request):
         "file_path": save_path,
         "ml_result": ml_result,
         "forensics": forensics,
-        "tonal_balance": tonal_bal,
-        "similar_data": similar_data
+        "tonal_balance": tonal_bal
     }
 
     return AnalysisResponse(
@@ -143,8 +136,7 @@ async def upload_audio_file(request: Request):
         spectrogram=spectro,
         waterfall_3d=waterfall_3d,
         forensics=forensics,
-        ml_detector=ml_result,
-        similar_songs=similar_data
+        ml_detector=ml_result
     )
 
 @router.post("/analyze-local-path")
@@ -196,11 +188,6 @@ async def analyze_local_path(payload: dict):
     forensics = extract_forensic_metrics(audio, sr)
     ml_result = run_ml_inference(audio, sr)
 
-    # Compute Song Similarity matches via internet search
-    acoustic_profile = derive_acoustic_profile(forensics, tonal_bal, file_path.name, audio=audio, sr=sr)
-    similar_matches = search_internet_similar_songs(acoustic_profile["search_term"], acoustic_profile, limit=6)
-    similar_data = {"profile": acoustic_profile, "matches": similar_matches}
-
     _AUDIO_CACHE[file_id] = {
         "audio": audio,
         "sample_rate": sr,
@@ -208,8 +195,7 @@ async def analyze_local_path(payload: dict):
         "file_path": file_path,
         "ml_result": ml_result,
         "forensics": forensics,
-        "tonal_balance": tonal_bal,
-        "similar_data": similar_data
+        "tonal_balance": tonal_bal
     }
 
     return AnalysisResponse(
@@ -219,8 +205,7 @@ async def analyze_local_path(payload: dict):
         spectrogram=spectro,
         waterfall_3d=waterfall_3d,
         forensics=forensics,
-        ml_detector=ml_result,
-        similar_songs=similar_data
+        ml_detector=ml_result
     )
 
 @router.post("/analyze-url")
@@ -263,10 +248,6 @@ async def analyze_online_url(payload: dict):
     forensics = extract_forensic_metrics(audio, sr)
     ml_result = run_ml_inference(audio, sr)
 
-    acoustic_profile = derive_acoustic_profile(forensics, tonal_bal, original_filename, audio=audio, sr=sr)
-    similar_matches = search_internet_similar_songs(acoustic_profile["search_term"], acoustic_profile, limit=6)
-    similar_data = {"profile": acoustic_profile, "matches": similar_matches}
-
     online_info = {
         "source": online_data.get("source"),
         "title": online_data.get("title"),
@@ -283,7 +264,6 @@ async def analyze_online_url(payload: dict):
         "ml_result": ml_result,
         "forensics": forensics,
         "tonal_balance": tonal_bal,
-        "similar_data": similar_data,
         "online_info": online_info
     }
 
@@ -295,32 +275,8 @@ async def analyze_online_url(payload: dict):
         waterfall_3d=waterfall_3d,
         forensics=forensics,
         ml_detector=ml_result,
-        similar_songs=similar_data,
         online_info=online_info
     )
-
-@router.get("/similar-songs")
-async def get_similar_songs(file_id: Optional[str] = None, query: Optional[str] = None, limit: int = 4):
-    """
-    Searches the internet for matching songs sounding acoustically similar to the audio.
-    Supports user custom keyword queries as well as automatic feature retrieval.
-    """
-    cached = _AUDIO_CACHE.get(file_id) if file_id else None
-    forensics = cached.get("forensics") if cached else None
-    tonal = cached.get("tonal_balance") if cached else None
-    fname = cached["metadata"].original_filename if (cached and cached.get("metadata")) else ""
-    audio = cached.get("audio") if cached else None
-    sr = cached.get("sample_rate", 22050) if cached else 22050
-
-    profile = derive_acoustic_profile(forensics, tonal, filename=fname, audio=audio, sr=sr)
-    search_q = query or profile.get("search_term", "synthwave")
-    matches = search_internet_similar_songs(search_q, profile, limit=limit)
-    return {
-        "status": "success",
-        "query": search_q,
-        "profile": profile,
-        "matches": matches
-    }
 
 @router.get("/audio/{file_id}")
 async def stream_audio_file(file_id: str, request: Request):
@@ -670,10 +626,15 @@ async def load_stem_to_visualizer(payload: dict):
     )
 
 @router.get("/explain/{file_id}")
-async def get_audio_explanation(file_id: str):
+async def get_audio_explanation(
+    file_id: str,
+    model: str = Query("both", description="Model selector: 'rf', 'pytorch', or 'both'"),
+    mode: str = Query("expert", description="Explanation profile: 'expert' (K1) or 'layman' (K2)")
+):
     """
     Returns full Explainable AI (XAI) report with SHAP attributions,
-    time-slice anomalies, and academic forensic arguments.
+    optional PyTorch DeepAudioClassifier comparison, adaptive K1/K2 explanations,
+    and time-slice anomalies.
     """
     cached = _AUDIO_CACHE.get(file_id)
     if not cached:
@@ -685,10 +646,21 @@ async def get_audio_explanation(file_id: str):
     if not ml_res:
         raise HTTPException(status_code=503, detail="XAI model is not loaded or available.")
     
+    pytorch_comp = ml_res.get("pytorch_comparison")
+    active_verdict = (
+        pytorch_comp["prediction"]
+        if model.lower() == "pytorch" and pytorch_comp is not None
+        else ml_res.get("prediction")
+    )
+
     return {
         "file_id": file_id,
         "filename": cached["metadata"].original_filename,
         "duration_seconds": cached["metadata"].duration_seconds,
+        "selected_model": model.lower(),
+        "explanation_mode": mode.lower(),
+        "active_verdict": active_verdict,
+        "pytorch_detector": pytorch_comp,
         "ml_detector": ml_res
     }
 

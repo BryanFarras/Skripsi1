@@ -88,6 +88,22 @@ class BaselineDetectorPredictor:
                 print(f"[XAI Warning] Explainer initialization note: {e}")
                 self.explainer = None
 
+        # Load PyTorch DeepAudioClassifier adapter if available
+        try:
+            from pytorch_training.pytorch_adapter import get_pytorch_adapter
+            self.pytorch_adapter = get_pytorch_adapter()
+        except Exception:
+            self.pytorch_adapter = None
+
+        # Load 5-class generator attribution model if available
+        self.multiclass_bundle = None
+        mc_path = MODELS_DIR / "multiclass_generator_classifier.joblib"
+        if mc_path.exists():
+            try:
+                self.multiclass_bundle = joblib.load(mc_path)
+            except Exception:
+                self.multiclass_bundle = None
+
         # Load metrics if available
         self.metadata = {}
         if self.metrics_path.exists():
@@ -215,6 +231,33 @@ class BaselineDetectorPredictor:
                 "slice_shap": [round(float(v), 4) for v in slice_shap_matrix[0]]
             }
 
+            pytorch_res = None
+            if getattr(self, "pytorch_adapter", None) is not None and self.pytorch_adapter.is_loaded:
+                pytorch_res = self.pytorch_adapter.predict_features(feat.reshape(1, -1), fallback_scaled=feat_scaled)
+                if pytorch_res is not None:
+                    pytorch_res["agreement_with_rf"] = bool((pytorch_res["overall_ai_probability"] >= 0.5) == (prob_ai >= 0.5))
+
+            snippet_obs = (
+                self.explainer._feature_to_layman_observation(
+                    self.feature_names[top_pos_idx] if top_pos_idx < len(self.feature_names) else "",
+                    is_ai=bool(prob_ai >= 0.5)
+                )
+                if self.explainer is not None and hasattr(self.explainer, "_feature_to_layman_observation")
+                else {"title_id": "Cuplikan Utama", "title_en": "Key Clip", "cue_id": "", "cue_en": ""}
+            )
+            highlighted_snippets = [{
+                "slice_idx": 0,
+                "start_sec": 0.0,
+                "end_sec": round(dur_sec, 2),
+                "ai_prob": round(prob_ai, 4),
+                "title_id": snippet_obs["title_id"],
+                "title_en": snippet_obs["title_en"],
+                "cue_id": snippet_obs["cue_id"],
+                "cue_en": snippet_obs["cue_en"],
+            }]
+            if xai_res is not None:
+                xai_res["highlighted_snippets"] = highlighted_snippets
+
             return {
                 "prediction": "SPOOF (AI-GENERATED)" if prob_ai >= 0.5 else "BONA-FIDE (HUMAN)",
                 "overall_ai_probability": round(prob_ai, 4),
@@ -225,6 +268,8 @@ class BaselineDetectorPredictor:
                 "total_slices_analyzed": 1,
                 "timeline": [timeline_item],
                 "xai": xai_res,
+                "pytorch_comparison": pytorch_res,
+                "generator_attribution": self._predict_multiclass(feat.reshape(1, -1)),
                 "feat_mean": [round(float(v), 4) for v in feat],
                 "prob_ai_mean": round(prob_ai, 4),
                 "shap_mean": [round(float(v), 4) for v in mean_shap_values],
@@ -326,6 +371,46 @@ class BaselineDetectorPredictor:
             ]
             xai_explanation["slice_shap_values"] = xai_explanation["slice_shap_matrix"]
 
+        pytorch_res = None
+        if getattr(self, "pytorch_adapter", None) is not None and self.pytorch_adapter.is_loaded:
+            pytorch_res = self.pytorch_adapter.predict_features(X_slices, fallback_scaled=X_scaled)
+            if pytorch_res is not None:
+                pytorch_res["agreement_with_rf"] = bool((pytorch_res["overall_ai_probability"] >= 0.5) == (mean_ai_prob >= 0.5))
+
+        # Select top 2-3 representative 5s snippets for Layman Mode (Condition K2)
+        is_track_ai = bool(mean_ai_prob >= 0.5)
+        ranked_tl = sorted(
+            timeline,
+            key=lambda s: s["ai_prob"] if is_track_ai else (1.0 - s["ai_prob"]),
+            reverse=True
+        )[:3]
+        ranked_tl.sort(key=lambda s: s["start_sec"])
+        highlighted_snippets = []
+        for s in ranked_tl:
+            s_idx = s["slice_idx"]
+            dom_idx = (
+                int(np.argmax(slice_shap_matrix[s_idx]))
+                if is_track_ai else int(np.argmin(slice_shap_matrix[s_idx]))
+            )
+            dom_fname = self.feature_names[dom_idx] if dom_idx < len(self.feature_names) else ""
+            obs = (
+                self.explainer._feature_to_layman_observation(dom_fname, is_ai=is_track_ai)
+                if self.explainer is not None and hasattr(self.explainer, "_feature_to_layman_observation")
+                else {"title_id": "Cuplikan Utama", "title_en": "Key Clip", "cue_id": "", "cue_en": ""}
+            )
+            highlighted_snippets.append({
+                "slice_idx": s_idx,
+                "start_sec": s["start_sec"],
+                "end_sec": s["end_sec"],
+                "ai_prob": s["ai_prob"],
+                "title_id": obs["title_id"],
+                "title_en": obs["title_en"],
+                "cue_id": obs["cue_id"],
+                "cue_en": obs["cue_en"],
+            })
+        if xai_explanation is not None:
+            xai_explanation["highlighted_snippets"] = highlighted_snippets
+
         return {
             "prediction": prediction_label,
             "overall_ai_probability": round(mean_ai_prob, 4),
@@ -336,6 +421,8 @@ class BaselineDetectorPredictor:
             "total_slices_analyzed": len(sample_slices),
             "timeline": timeline,
             "xai": xai_explanation,
+            "pytorch_comparison": pytorch_res,
+            "generator_attribution": self._predict_multiclass(X_slices),
             "feat_mean": [round(float(v), 4) for v in feat_mean],
             "prob_ai_mean": round(mean_ai_prob, 4),
             "shap_mean": [round(float(v), 4) for v in mean_shap_values],
@@ -343,6 +430,30 @@ class BaselineDetectorPredictor:
                 [round(float(v), 4) for v in row] for row in slice_shap_matrix
             ]
         }
+
+    def _predict_multiclass(self, X_raw: np.ndarray) -> Optional[Dict[str, Any]]:
+        """Predicts 5-class generator family origin (Bona-fide, ACE-Step, DiffRhythm, HeartMuLa, Muse)."""
+        if self.multiclass_bundle is None:
+            return None
+        try:
+            mc_model = self.multiclass_bundle["model"]
+            mc_scaler = self.multiclass_bundle["scaler"]
+            cls_order = self.multiclass_bundle["class_order"]
+            cls_pretty = self.multiclass_bundle["class_labels_pretty"]
+            X_sc = mc_scaler.transform(X_raw)
+            probs = np.mean(mc_model.predict_proba(X_sc), axis=0)
+            best_idx = int(np.argmax(probs))
+            best_key = cls_order[best_idx]
+            return {
+                "predicted_family": best_key,
+                "predicted_label": cls_pretty.get(best_key, best_key),
+                "confidence": round(float(probs[best_idx]), 4),
+                "class_probabilities": {
+                    cls_order[i]: round(float(probs[i]), 4) for i in range(len(cls_order))
+                },
+            }
+        except Exception:
+            return None
 
     def predict_file(self, audio_path: Path) -> Dict[str, Any]:
         """

@@ -18,7 +18,7 @@ class ShallowAudioClassifier(nn.Module):
     Model Generation v1: Shallow Multi-Layer Perceptron.
     Serves as the initial neural baseline without normalization or residual connections.
     """
-    def __init__(self, input_dim: int = 108, hidden_dim: int = 64, num_classes: int = 1):
+    def __init__(self, input_dim: int = 120, hidden_dim: int = 64, num_classes: int = 1):
         super(ShallowAudioClassifier, self).__init__()
         self.input_dim = input_dim
         self.net = nn.Sequential(
@@ -44,7 +44,7 @@ class DeepMLPClassifier(nn.Module):
     """
     def __init__(
         self,
-        input_dim: int = 108,
+        input_dim: int = 120,
         hidden_dims: List[int] = [256, 128, 64, 32],
         dropout_rates: List[float] = [0.3, 0.25, 0.2, 0.1],
         num_classes: int = 1
@@ -83,7 +83,7 @@ class DeepAudioClassifier(nn.Module):
     """
     def __init__(
         self,
-        input_dim: int = 108,
+        input_dim: int = 120,
         hidden_dims: List[int] = [256, 128, 64, 32],
         dropout_rates: List[float] = [0.3, 0.25, 0.2, 0.1],
         num_classes: int = 1

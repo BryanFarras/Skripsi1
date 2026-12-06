@@ -163,7 +163,7 @@ export class AudioUploader {
 
   async uploadAndAnalyze(file) {
     if (this.onShowLoading) {
-      this.onShowLoading(`Analyzing "${file.name}"...`, 'Uploading audio and extracting 110 DSP features...');
+      this.onShowLoading(`Analyzing "${file.name}"...`, 'Uploading audio and extracting 120 DSP & modulation features...');
     }
 
     try {
@@ -202,7 +202,7 @@ export class AudioUploader {
     if (this.onShowLoading) {
       this.onShowLoading(
         `Fetching Stream: "${displayHint}"...`,
-        'Retrieving online audio from YouTube/Spotify/iTunes/SoundCloud and extracting 110 DSP features...'
+        'Retrieving online audio from YouTube/Spotify/iTunes/SoundCloud and extracting 120 DSP & modulation features...'
       );
     }
 

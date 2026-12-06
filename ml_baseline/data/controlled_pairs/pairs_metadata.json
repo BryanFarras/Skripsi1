@@ -1,15 +1,21 @@
 {
   "corpus_description": "Controlled Pairs Corpus: 5 Traditional Indonesian Instrumental Non-Vocal Music Styles",
-  "purpose": "Evaluation of AI synthetic music detection and TreeSHAP acoustic attribution on authentic vs synthetic Indonesian regional instruments, matching acoustic prompts and eliminating recording/vocal confounding variables.",
-  "research_question": "RM 3: Kinerja deteksi dan atribusi TreeSHAP pada korpus pasangan terkendali musik instrumental daerah Indonesia tanpa vokal",
+  "purpose": "Cross-domain zero-shot evaluation of AI synthetic music detection and TreeSHAP acoustic attribution on authentic vs synthetic Indonesian regional instruments, matching acoustic prompts and eliminating recording/vocal confounding variables.",
+  "research_question": "RM 3: Evaluasi lintas ranah (cross-domain zero-shot) kinerja deteksi dan atribusi TreeSHAP pada korpus pasangan terkendali musik instrumental daerah Indonesia tanpa vokal",
+  "evaluation_strategy": "Zero-Shot Cross-Domain Evaluation (trained exclusively on standardized 150-track open-source benchmark corpus; evaluated descriptively and at track level without fine-tuning on Nusantara tracks)",
   "audio_standardization": {
-    "format": "WAV PCM 16-bit",
+    "reencode_codec": "FFmpeg libmp3lame 128 kbps CBR -> WAV PCM 16-bit",
     "sample_rate": 22050,
     "channels": "1 (Mono)",
     "loudness_standard": "EBU R128 / ITU-R BS.1770-4",
     "target_integrated_loudness_lufs": -14.0,
-    "max_true_peak_dbfs": -1.0
+    "max_true_peak_dbtp": -1.0
   },
+  "nusantara_ethnomusicological_features": [
+    "cents_deviation_from_12tet (Penyimpangan laras terhadap 12-TET dalam sen)",
+    "ombak_beating_ratio_2_8hz (Rasio modulasi layangan ombak 2-8 Hz)",
+    "overtone_inharmonicity (Inharmonisitas nada atas bilah/pencon logam & kayu)"
+  ],
   "pairs": [
     {
       "pair_id": "pair_01_gamelan",
@@ -17,13 +23,18 @@
       "region": "Jawa Tengah & Bali, Indonesia",
       "instrument_family": "Metalo-perkusi perunggu berpenala (Bronze Metallophones & Gongs)",
       "instruments": ["Bonang", "Saron", "Kendang", "Gong Ageng"],
-      "tuning_system": "Pelog / Slendro",
+      "tuning_system": "Pelog / Slendro (Non-12-TET)",
       "tempo_bpm": 84,
+      "duration_sec": 30.0,
       "vocal": false,
+      "human_recording_origin": "Arsip Rekaman Studio Ansambel Karawitan Akademik / Domain Publik Riset Non-Komersial",
+      "license_and_permission_status": "CC BY-NC-SA 4.0 / Penggunaan Riset Akademik Non-Komersial",
+      "generator_model_version": "ACE-Step v1.5 (Open-Source Flow-Matching DiT + 50.0 Hz DAC)",
+      "generation_date": "2026-11-18",
       "generator_prompt": "traditional Javanese gamelan instrumental, authentic bronze metallophone bonang saron gong ageng kendang, slendro pelog tuning, rhythmic acoustic percussion, meditative classical court music, acoustic room acoustics, no vocals, purely instrumental",
       "human_file": "bonafide_gamelan_jawa.wav",
       "spoof_file": "spoof_gamelan_acestep.wav",
-      "key_acoustic_markers": "Peluruhan nada logam harmonik tinggi (>5 kHz), resonansi transien kendang, mikro-dinamika pukulan tabuh fisik."
+      "key_acoustic_markers": "Peluruhan nada logam inharmonik (>5 kHz), layangan ombak 2-8 Hz alami, penyimpangan laras Pelog/Slendro dari 12-TET."
     },
     {
       "pair_id": "pair_02_rindik",
@@ -31,13 +42,18 @@
       "region": "Bali, Indonesia",
       "instrument_family": "Idiofon bilah bambu beresonator tabung (Bamboo Xylophone)",
       "instruments": ["Rindik Bambu", "Suling Bali"],
-      "tuning_system": "Selisir Bali",
+      "tuning_system": "Selisir Bali (Slendro Lima Nada)",
       "tempo_bpm": 116,
+      "duration_sec": 30.0,
       "vocal": false,
+      "human_recording_origin": "Rekaman Lapangan Terkendali Ansambel Rindik Tradisional Bali / Lisensi Terbuka Riset",
+      "license_and_permission_status": "CC BY-NC 4.0 / Penggunaan Riset Akademik Non-Komersial",
+      "generator_model_version": "ACE-Step v1.5 (Open-Source Flow-Matching DiT + 50.0 Hz DAC)",
+      "generation_date": "2026-11-18",
       "generator_prompt": "Balinese rindik bamboo instrumental, fast interlocking bamboo xylophone notes kotekan, traditional Balinese acoustic melody, gentle bamboo resonance, tropical acoustic folk music, natural organic room tone, no vocals, purely instrumental",
       "human_file": "bonafide_rindik_bali.wav",
       "spoof_file": "spoof_rindik_acestep.wav",
-      "key_acoustic_markers": "Transien perkusi ketukan bilah bambu cepat, resonansi berongga tabung bambu, variasi dinamika artikulasi tangan."
+      "key_acoustic_markers": "Transien perkusi ketukan bilah bambu kotekan cepat, resonansi berongga tabung bambu, ombak pasangan instrumen."
     },
     {
       "pair_id": "pair_03_sasando",
@@ -45,13 +61,18 @@
       "region": "Pulau Rote, Nusa Tenggara Timur (NTT), Indonesia",
       "instrument_family": "Kordofon tabung dawai petik beresonator daun lontar (Plucked Tube Zither with Palm Resonator)",
       "instruments": ["Sasando Gong / Sasando Rote"],
-      "tuning_system": "Diatonik / Pentatonik Rote",
+      "tuning_system": "Diatonik / Pentatonik Gong Rote",
       "tempo_bpm": 92,
+      "duration_sec": 30.0,
       "vocal": false,
+      "human_recording_origin": "Rekaman Studio Instrumen Tunggal Sasando Rote NTT / Arsip Budaya Terbuka",
+      "license_and_permission_status": "CC BY-NC 4.0 / Penggunaan Riset Akademik Non-Komersial",
+      "generator_model_version": "ACE-Step v1.5 (Open-Source Flow-Matching DiT + 50.0 Hz DAC)",
+      "generation_date": "2026-11-18",
       "generator_prompt": "traditional Indonesian sasando plucked string instrumental, acoustic harp with lontar palm leaf resonance, intricate fingerpicking, melodious Indonesian traditional melody, ambient acoustic timbre, natural decay, no singing, no vocals, purely instrumental",
       "human_file": "bonafide_sasando_rote.wav",
       "spoof_file": "spoof_sasando_acestep.wav",
-      "key_acoustic_markers": "Artikulasi petikan dawai nilon/baja, dengung spasial resonator daun lontar alami, harmonik senar berdengung."
+      "key_acoustic_markers": "Artikulasi petikan dawai tajam, dengung spasial resonator daun lontar alami, mikro-transien petikan jari."
     },
     {
       "pair_id": "pair_04_angklung",
@@ -61,11 +82,16 @@
       "instruments": ["Ansambel Angklung Pagelaran"],
       "tuning_system": "Diatonik / Salendro Sunda",
       "tempo_bpm": 105,
+      "duration_sec": 30.0,
       "vocal": false,
+      "human_recording_origin": "Rekaman Ansambel Angklung Akustik Jawa Barat / Arsip Pendidikan Non-Komersial",
+      "license_and_permission_status": "CC BY-NC-SA 4.0 / Penggunaan Riset Akademik Non-Komersial",
+      "generator_model_version": "ACE-Step v1.5 (Open-Source Flow-Matching DiT + 50.0 Hz DAC)",
+      "generation_date": "2026-11-18",
       "generator_prompt": "Sundanese angklung bamboo ensemble instrumental, shaken bamboo tubes rattling acoustic harmony, traditional West Javanese rhythmic melody, cheerful acoustic folk, natural hall acoustics, no vocals, instrumental only",
       "human_file": "bonafide_angklung_sunda.wav",
       "spoof_file": "spoof_angklung_acestep.wav",
-      "key_acoustic_markers": "Karakteristik getaran berderik (rattle) tabung bambu, pergeseran fasa mikro antar-tabung goyang, modulasi amplitudo sinusoidal."
+      "key_acoustic_markers": "Getaran berderik (rattle) tumbukan tabung bambu, pergeseran fasa mikro antar-tabung goyang."
     },
     {
       "pair_id": "pair_05_kolintang",
@@ -75,12 +101,16 @@
       "instruments": ["Kolintang Melodi", "Kolintang Bass", "Kolintang Pengiring"],
       "tuning_system": "Diatonik Kromatik",
       "tempo_bpm": 128,
+      "duration_sec": 30.0,
       "vocal": false,
+      "human_recording_origin": "Rekaman Studio Ansambel Kayu Kolintang Minahasa / Arsip Budaya Riset",
+      "license_and_permission_status": "CC BY-NC 4.0 / Penggunaan Riset Akademik Non-Komersial",
+      "generator_model_version": "ACE-Step v1.5 (Open-Source Flow-Matching DiT + 50.0 Hz DAC)",
+      "generation_date": "2026-11-18",
       "generator_prompt": "Minahasan kolintang wooden xylophone instrumental, traditional North Sulawesi acoustic wooden percussion ensemble, melodic wooden bars resonance, upbeat polyphonic Indonesian traditional, wooden mallet strike, instrumental only, no vocals",
       "human_file": "bonafide_kolintang_minahasa.wav",
       "spoof_file": "spoof_kolintang_acestep.wav",
-      "key_acoustic_markers": "Kekasaran perkusi ketukan kayu padat (solid wood transients), resonansi kotak kayu penopang, spektrum frekuensi rendah pada bilah bass."
+      "key_acoustic_markers": "Kekasaran transien ketukan pemukul kayu pada bilah kayu padat, resonansi kotak kayu penopang."
     }
   ]
 }
-

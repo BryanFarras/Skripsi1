@@ -10,7 +10,6 @@
    -------------------------------------------------------------------------- */
 @import url('./components/header-modals.css');
 @import url('./components/upload-waveform.css');
-@import url('./components/metadata-card.css');
 @import url('./components/verdict-narrative.css');
 @import url('./components/significant-features.css');
 
@@ -116,10 +115,10 @@ body.xai-app-body {
   margin: 0 auto;
 }
 
-/* Hero Grid: 2 Big Side-by-Side Cards */
+/* Hero Grid: Full-Width Audio Source Card */
 .xai-hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 28px;
 }
 
@@ -278,6 +277,144 @@ body.xai-app-body {
 .xai-loading-sub {
   font-size: 0.88rem;
   color: rgba(253, 240, 213, 0.7);
+}
+
+/* PyTorch Neural Cross-Check Strip, Layman Snippets & Multi-Stem XAI */
+.pytorch-crosscheck-bar {
+  margin-top: 10px;
+  padding: 6px 10px;
+  background: var(--c-card-inner);
+  border: 1px solid var(--c-border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--c-cream);
+}
+
+.pytorch-crosscheck-label {
+  color: var(--c-text-light-sub);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.pytorch-crosscheck-val {
+  font-weight: 700;
+  color: var(--c-cream);
+}
+
+.layman-snippets-box {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: var(--c-card-inner);
+  border: 1px solid var(--c-border-dark);
+}
+
+.layman-snippets-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--c-cream);
+  margin-bottom: 8px;
+  letter-spacing: 0.02em;
+}
+
+.layman-snippets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layman-snippet-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: rgba(253, 240, 213, 0.06);
+  border: 1px solid var(--c-border-subtle);
+  font-size: 0.8rem;
+  color: var(--c-text-light-main);
+}
+
+.btn-play-snippet {
+  background: var(--c-crimson);
+  color: var(--c-navy-deep);
+  border: none;
+  padding: 4px 10px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.xai-stem-status {
+  font-size: 0.83rem;
+  color: var(--c-text-light-sub);
+  margin: 8px 0 12px;
+  line-height: 1.45;
+}
+
+.xai-stem-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.xai-stem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xai-stem-row {
+  padding: 8px 10px;
+  background: var(--c-card-inner);
+  border-left: 3px solid var(--c-cream);
+  border-top: 1px solid var(--c-border-subtle);
+  border-right: 1px solid var(--c-border-subtle);
+  border-bottom: 1px solid var(--c-border-subtle);
+}
+
+.xai-stem-row.stem-spoof {
+  border-left-color: var(--c-crimson);
+}
+
+.xai-stem-meta {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--c-cream);
+}
+
+.xai-stem-prob.prob-ai {
+  color: var(--c-crimson);
+}
+
+.xai-stem-driver {
+  font-size: 0.76rem;
+  color: var(--c-text-light-sub);
+  margin: 4px 0 6px;
+}
+
+.xai-stem-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.xai-stem-btn {
+  background: rgba(253, 240, 213, 0.12);
+  color: var(--c-cream);
+  border: 1px solid var(--c-border-dark);
+  padding: 3px 8px;
+  font-size: 0.73rem;
+  cursor: pointer;
+}
+
+.xai-stem-btn:hover {
+  background: rgba(253, 240, 213, 0.24);
 }
 
 /* Responsive Breakpoints */
